@@ -1,0 +1,1291 @@
+# Wispr
+
+---
+title: Wispr
+description: Small kernel, explicit map, no magic at boot. A PHP 8.6 framework.
+---
+
+# Wispr
+
+Wispr is a PHP framework with one idea: **the application describes itself in a
+file you can read.** You write attributes on your classes, `wispr map` compiles
+them into `app.map.php`, and the framework boots from that file. No scanning at
+runtime, no reflection per request, no container you have to configure.
+
+## Three rules
+
+- **Small.** The kernel fits in a handful of files. Every feature you add is a
+  feature you have to keep secure.
+- **Secure by default.** Escaping is not optional, cookies are hardened, and a
+  failure carries a code plus the fix.
+- **Predictable.** One map, one CLI, one way to do each thing. An agent reading
+  the map knows the whole surface of the app.
+
+## Your first route
+
+```php
+#[Get('/bookings/{booking}')]
+public function show(BookingRepository $bookings, int $booking): Response
+{
+    $found = $bookings->find($booking);
+
+    if ($found === null) {
+        throw new HttpError(404, 'E_BOOKING_NOT_FOUND', 'No such booking.', 'List them first: GET /bookings.');
+    }
+
+    return Response::json($found);
+}
+```
+
+Then `wispr map`, and the route exists. The repository arrives through the
+constructor, the id is cast from the path, and the failure carries a code and a
+fix.
+
+## What an app looks like
+
+```
+app/Home/HomeController.php    #[Get('/')] and its template
+app/Shared/                    layout, view
+boot.php                       autoload + scan
+app.map.php                    committed
+public/index.php               five steps, nothing more
+```
+
+See [the app structure](/guides/app-structure.html) for the layout and why it is
+organised by feature.
+
+## What Wispr is not
+
+No ORM, no template engine, no admin panel in the core. Those are packages, and
+you install the ones you need.
+
+
+---
+
+# First route
+
+---
+title: First route
+description: A route, a dependency, and a typed parameter, in five minutes.
+---
+
+# Your first route
+
+## 1. Describe the route
+
+A controller is a plain class. A route is an attribute on a public method.
+
+```php
+final class BookingController
+{
+    #[Get('/bookings/{booking}')]
+    public function show(BookingRepository $bookings, int $booking): Response
+    {
+        return Response::json($bookings->find($booking));
+    }
+}
+```
+
+The parameter names in the path **must** match the parameter names in the
+method. `wispr map` refuses anything else.
+
+## 2. Compile the map
+
+```
+$ wispr map
+```
+
+It prints how many routes and commands it wrote. The counts are your app's, not
+a fixed number to match.
+
+`app.map.php` is a normal PHP file. Read it, review it, commit it.
+
+## 3. Serve
+
+```
+$ wispr serve 127.0.0.1:8000
+$ curl 127.0.0.1:8000/bookings/1
+```
+
+## What just happened
+
+- The kernel found the route in the map, without scanning your code.
+- The container built `BookingRepository` because it has no constructor
+  arguments to resolve.
+- `int $booking` was cast from the path, and the handler received an integer.
+
+If the handler throws, the response carries an error code and a fix:
+
+```json
+{"error": {"code": "E_BOOKING_NOT_FOUND", "message": "...", "fix": "List the existing bookings first: GET /bookings."}}
+```
+
+
+---
+
+# Install
+
+---
+title: Install
+description: Two working paths today, and the one command that replaces them both.
+---
+
+# Install
+
+Wispr is pre-alpha. There is no `composer create-project` to run yet, because
+nothing is published on Packagist. This page is honest about what works now, and
+what will replace it.
+
+PHP 8.6 is required. Every `boot.php` refuses an older binary before anything
+else loads, so a wrong version fails with a sentence rather than a parse error.
+
+## Path 1 — see it running
+
+```bash
+git clone https://github.com/happytodev/wispr.git
+cd wispr
+composer install
+php apps/example/bin/wispr map
+php apps/example/bin/wispr db:migrate
+php apps/example/bin/wispr serve
+```
+
+`composer install` brings Latte and PHPStan. The kernel itself has no runtime
+dependency, which is why the app works with `vendor/` half empty.
+
+`wispr map` compiles `app.map.php` — the file that says what the application is.
+`db:migrate` applies the two demo migrations to a SQLite file in `var/`.
+`serve` starts PHP's built-in server on port 8000, with `APP_ENV=dev`, so the
+kernel discovers routes at boot instead of reading the map.
+
+Open `/bookings`: the page is Latte, and the same route answers JSON when the
+client sends `Accept: application/json`.
+
+## Path 2 — start your own application
+
+```bash
+composer create-project wispr/app my-app --stability=alpha
+cd my-app
+php bin/wispr serve
+```
+
+The `--stability=alpha` flag lasts as long as there is no stable release: the
+skeleton is a pre-release, and Composer refuses one by default.
+
+The generated project requires `wispr/core` and Latte, and its
+`post-create-project-cmd` compiles the map for you. Nothing else to wire.
+
+Without Packagist access — or to see what the skeleton is before installing it —
+`apps/reference/` in this repository is the same folder, and copying it needs no
+edit: its `boot.php` finds the kernel beside the repository or in
+`vendor/wispr/core/`.
+
+## What replaces both
+
+`composer create-project wispr/app my-app`, once `0.1.0-alpha` is published. It
+will do exactly what path 2 describes, without the copying. The steps that have
+to happen before that — the Packagist account, the vendor name, the split
+repositories — are written in `PUBLISHING.md` in the repository, not in this
+page.
+
+## What does not exist yet
+
+- `wispr/mail`, `wispr/queue`, `wispr/storage`, `wispr/scheduler`.
+- An installer binary. `composer create-project` covers it until there is a
+  reason for more.
+- Archetypes beyond `reference`: `api`, `blog` (waiting on nothing now that
+  `wispr/database` exists), `docs`.
+
+
+---
+
+# App structure
+
+---
+title: App structure
+description: One folder per feature, and the five steps of the front controller.
+---
+
+# App structure
+
+```
+myapp/
+├── boot.php                 autoload + scan
+├── autoload.php             the PSR-4 loader
+├── app.map.php              compiled, committed
+├── app/
+│   ├── Home/
+│   │   ├── HomeController.php
+│   │   └── home.latte
+│   └── Shared/
+│       ├── View.php
+│       └── layout.latte
+├── public/
+│   ├── index.php
+│   └── style.css
+├── var/
+│   └── sessions/
+└── bin/
+    └── wispr
+```
+
+## Why by feature
+
+`app/Home/` holds the route, the form handling and the template of one feature.
+Not because it looks tidy — because of what it makes mechanical:
+
+- **Deleting a feature is one folder.** `rm -rf app/Home`, then `wispr map`.
+- **Coupling becomes visible.** When `Home` uses something from `Booking`, it is
+  an import between two folders, which a reader sees.
+- **An agent reads one folder.** Asked to change a page, it reads three files
+  instead of scanning a directory of two hundred controllers.
+
+The cost is real and accepted: shared things need a home, and `app/Shared/`
+becomes a dumping ground unless you decide what may enter it.
+
+## The two lists in boot.php
+
+```php
+return [
+    'autoload' => [
+        'App\\' => __DIR__ . '/app/',
+        'Wispr\\' => dirname(__DIR__, 2) . '/src/',
+    ],
+    'scan' => [
+        'App\\' => __DIR__ . '/app/',
+    ],
+];
+```
+
+`autoload` is everything the code may reference. `scan` is what `wispr map`
+reads for attributes: the application only. Keeping the framework out of `scan`
+means editing the kernel does not invalidate the application's map.
+
+## The front controller, in five steps
+
+```php
+$path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+
+// 1. a file that exists is handed back to the dev server
+if (is_file(__DIR__ . $path)) {
+    return false;
+}
+
+require dirname(__DIR__) . '/autoload.php';
+
+// 2. the session, lazily; nothing touches the disk until it is used
+$session = Session::load($_COOKIE[Session::COOKIE] ?? null, new FileStore($root . '/var/sessions'));
+
+// 3. CSRF, before any handler, so no route can forget it
+(new Csrf($session))->guard($request);
+
+// 4. dev discovers, production reads the committed map and verifies it
+$kernel = Kernel::discover($boot['scan']);
+
+// 5. handle, save, send
+$kernel->handle($request)->send();
+```
+
+That is the whole wiring. There is no bootstrap class, no service provider list,
+no configuration file to learn.
+
+
+---
+
+# Views
+
+---
+title: Views
+description: The kernel ships no template engine. Here is what our apps use, and how to use another.
+---
+
+# Views
+
+The kernel has no view layer, and no engine is privileged. A view is a
+dependency you add, not a feature you inherit.
+
+## What our applications use
+
+The example and the reference app both use [Latte](https://latte.nette.org). It
+escapes by context, its templates compile to plain PHP, and it has no runtime
+dependency of its own. That is a choice about our code, not a rule about yours.
+
+```php
+final class View
+{
+    private \Latte\Engine $latte;
+
+    public function __construct(string $directory)
+    {
+        $this->latte = new \Latte\Engine();
+        $this->latte->setTempDirectory($directory . '/../var/latte');
+    }
+
+    /** @param array<string, mixed> $data */
+    public function render(string $template, array $data, int $status = 200): Response
+    {
+        return Response::html($this->latte->renderToString($template, $data), $status);
+    }
+}
+```
+
+A controller then returns `$this->view->render('home.latte', ['name' => $name])`,
+and the kernel does not know or care what produced the string.
+
+## Using another engine
+
+Nothing in the kernel changes. `Response::html()` takes a string:
+
+```php
+// Twig, Blade, Plates, hand-written PHP: same contract.
+$twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(__DIR__ . '/templates'));
+$html = $twig->render('home.html.twig', ['name' => $name]);
+
+return Response::html($html);
+```
+
+The one rule that survives the swap: **escaping stays the default**. Every engine
+above escapes on output; if you choose one that does not, escaping becomes
+something each template has to remember, and one forgotten line is an XSS. Our
+`e()` helper exists for that case, not as an alternative to a real engine.
+
+## What we do not promise
+
+- No `view()` helper in the kernel, no global template state, no layout
+  inheritance of our own.
+- No official engine package. We document what we use; if a second engine earns a
+  page, it gets a page, not a place in the kernel.
+
+That leaves room for the useful thing: a demo of the same application rendered
+with Twig, to show that the framework is not hiding a view layer in its sleeve.
+
+
+---
+
+# Why a compiled map
+
+---
+title: Why a compiled map
+description: What the map buys you, and what it costs.
+---
+
+# Why a compiled map
+
+Most frameworks discover your code at boot: they scan directories, read
+attributes, and cache the result. Wispr compiles that work into `app.map.php`
+and commits it.
+
+## What it buys
+
+- **Zero discovery cost per request.** The kernel reads one array.
+- **A reviewable artefact.** A new route is a line in a diff, visible in a pull
+  request, before it runs anywhere.
+- **A target for gates.** A checker can read the map and refuse a route whose
+  handler takes an unvalidated scalar, because the map records that.
+- **A briefing for agents.** `wispr describe --json` prints the whole surface of
+  the application in one call.
+
+## How it stays fresh
+
+Development never reads the file. With `APP_ENV=dev` the kernel scans the
+sources at boot and builds the table in memory, so a route added in the editor
+is live on the next boot. No command, no watcher, nothing to remember.
+
+Production boots from `app.map.php` and verifies a fingerprint of the sources
+before the first request. If the map no longer describes the code, the process
+refuses to start with `E_MAP_STALE` instead of serving a 404 nobody expected.
+The fingerprint hashes contents, never timestamps: a deploy that rewrites mtimes
+changes nothing.
+
+`wispr map` is the publishing step. It writes the file, and `wispr map --check`
+fails in CI when it has drifted.
+
+## boot.php says what is scanned
+
+`boot.php` returns two lists, and the difference matters:
+
+- `autoload` — everything the code may reference at runtime, the framework
+  included
+- `scan` — what the map compiler reads for attributes: the application only
+
+The framework is deliberately absent from `scan`. Editing the kernel therefore
+does not change the application's fingerprint, so its map stays valid.
+
+## What it costs
+
+- The map is a generated file in your repository, and generated files deserve
+  the same review as any other.
+- Development pays for the scan at boot: a few milliseconds, once per boot —
+  and once per worker when the app runs in worker mode.
+
+## The rule
+
+The map is not a cache that can go missing. It is part of the source, and a
+production boot that disagrees with it refuses to start.
+
+
+---
+
+# Authentication
+
+---
+title: Authentication
+description: Sessions, Argon2id, and the two-factor flow.
+---
+
+# Authentication
+
+The authenticator asks the application two questions, through two interfaces:
+
+```php
+interface UserRepository
+{
+    public function findOneBy(string $column, string $value): ?User;
+    public function findById(int|string $id): ?User;
+}
+
+interface User
+{
+    public function id(): int|string;
+    public function passwordHash(): string;
+    public function twoFactorSecret(): ?string; // null when 2FA is off
+}
+```
+
+No SQL, no ORM: a test binds them to an array, an application to its database.
+
+## Logging in
+
+```php
+if (!$auth->attempt($email, $password)) {
+    // 401
+}
+
+if ($auth->requiresTwoFactorConfirmation()) {
+    // 202: ask for the code, then $auth->confirmTwoFactor($code)
+}
+```
+
+`attempt()` verifies the password even when no user matches, against a real
+Argon2id dummy hash. Refusing instantly would turn the login form into a user
+enumerator — the difference between 0 ms and 21 ms is the answer.
+
+`login()` renews the session id first. A session id that survived authentication
+is a session fixation waiting to happen, and `regenerate()` keeps the data while
+changing the id.
+
+## Hashing
+
+Argon2id, 19 MiB, t=2 — the OWASP baseline: 21 ms here, against 184 ms for PHP's
+defaults of 64 MiB and t=4. `needsRehash()` tells you when stored hashes predate
+the current parameters.
+
+## Two factor
+
+TOTP, RFC 6238, SHA-1, six digits, thirty seconds, one step of window on each
+side. A login on an account with a secret stays **pending**: `attempt()` returns
+true, `check()` stays false, and `confirmTwoFactor()` completes it. A pending
+login is a session key, not a half-authenticated user.
+
+## Logging out
+
+`logout()` clears the keys and renews the id. It does not destroy the session
+file: the same request may still want to flash a message.
+
+
+---
+
+# Console
+
+---
+title: Console
+description: Four framework commands, and how to add your own.
+---
+
+# Console
+
+## The framework commands
+
+- `wispr map [--check]` — compile the attributes into `app.map.php`
+- `wispr describe [--json]` — the whole surface of the app, routes and commands
+- `wispr explain CODE` — what a failure means and how to fix it
+- `wispr serve [addr]` — start the development server
+
+Everything else is a command the map discovered. There is no `list`, no
+completion, no third command runner: the CLI you have is the CLI your code
+declares.
+
+## Writing one
+
+```php
+final class BookingReminder implements Command
+{
+    #[ConsoleCommand(name: 'booking:remind', description: 'Queue the reminders')]
+    public function run(Args $args, Output $output): int
+    {
+        $days = (int) ($args->option('days') ?? '1');
+        $output->line("{$days} day(s)");
+
+        return 0;
+    }
+}
+```
+
+Then `wispr map`, and `wispr booking:remind --days 3` works. The `int` return is
+the exit code: 0 for success, anything else for a failure a script can see.
+
+## Arguments
+
+`Args` is parsed once and handed to the command:
+
+- `--name=value` and `--name value` both set an option
+- `--flag` alone is a boolean, `flag()` reads it
+- bare tokens are positional, `argument(0)` reads them
+- `--` stops option parsing, so a value starting with a dash still arrives
+
+## Output, not echo
+
+`output->line()` writes to stdout, `output->error()` to stderr. A command that
+writes to its `Output` is testable without capturing the process streams, which
+is why the demo command has a test and not a manual check.
+
+## A command without arguments
+
+If the method takes nothing, the attribute is enough: the kernel calls it as is.
+`Command` is the contract you take when you want input, output, or an exit code.
+
+
+---
+
+# Container
+
+---
+title: Container
+description: Constructor autowiring, ports and adapters, one instance per request.
+---
+
+# Container
+
+No definitions file, no service providers. The container reads constructor types
+and builds what it can.
+
+```php
+final class BookingController
+{
+    public function __construct(private readonly BookingRepository $bookings)
+    {
+    }
+}
+```
+
+## The rule
+
+Every constructor parameter must be **class-typed**. A scalar — a string, an
+int, a path — is refused with a clear message, because a container that guesses
+a string is a container that wires the wrong path in production.
+
+An application that needs a configuration value passes it where it creates the
+object, not through the container.
+
+## Ports and adapters
+
+```php
+$container->bind(Mailer::class, SmtpMailer::class);
+```
+
+A handler that asks for `Mailer` receives `SmtpMailer`. That is the whole
+hexagonal story: a domain class depends on an interface, and the front
+controller picks the adapter. In tests, `bind(Mailer::class, FakeMailer::class)`.
+
+`set($instance, $abstract)` registers an existing instance under an interface —
+that is how the session and the CSRF service reach handlers.
+
+## Resolution order
+
+1. an instance registered for the requested name
+2. the bound implementation, or an instance registered for it
+3. a new one, built from its constructor
+
+One instance per class per request: two handlers asking for the same repository
+share it.
+
+## What it is not
+
+No lazy proxies, no tags, no decorators, no scopes. Those solve problems a
+kernel this small does not have, and every one of them would need a definition
+file to read.
+
+
+---
+
+# Database
+
+---
+title: Database
+description: PDO connections, a bound-value query builder, schema changes and migrations, without an ORM.
+---
+
+# Database
+
+`wispr/database` is an optional package: one connection wrapper, one query
+builder, one schema builder, one migrator. It adds no runtime dependency — PDO
+is part of PHP — and it never becomes a model layer.
+
+```php
+$db = Connection::sqlite(__DIR__ . '/storage/app.sqlite');
+
+$booking = $db->table('bookings')
+    ->where('reference', 'BK-1042')
+    ->first();
+```
+
+## Why there is no ORM
+
+An ORM makes three promises, and this framework needs none of them.
+
+- **A model class per table.** It looks like the domain, but it is a row with
+  methods. The moment a booking has behaviour, the model and the table start
+  disagreeing, and the mapping code becomes the application.
+- **Lazy loading.** A loop over twenty bookings runs twenty-one queries. The
+  cost is invisible in the code that triggers it, which is why every team
+  eventually bans it by convention.
+- **An identity map and a unit of work.** They are the right answer to a problem
+  that appears only when objects are long-lived. A request-scoped repository
+  does not have that problem.
+
+A repository is a plain class the application writes. It takes the `Connection`
+in its constructor, runs the queries it needs, and returns arrays or its own
+value objects. Nothing in the database package knows what a Booking is, and that
+is the point: the SQL is in one readable place per aggregate, not spread across
+annotations and magic finders.
+
+## The API in short
+
+### Connection
+
+```php
+Connection::sqlite(string $path = ':memory:');
+Connection::mysql(string $dsn, string $user, string $password);
+Connection::pgsql(string $dsn, string $user, string $password);
+Connection::open(string $dsn, ?string $user = null, ?string $password = null, array $options = []);
+```
+
+`mysql()` and `pgsql()` accept the DSN with or without its `mysql:`/`pgsql:`
+prefix. `open()` requires the prefix because it is how the driver is detected.
+An unrecognised prefix throws `E_SQL_DRIVER` before PDO is constructed. The
+matching PDO driver (`pdo_sqlite`, `pdo_mysql`, `pdo_pgsql`) must be enabled;
+the package does not bundle one.
+
+The wrapper forces three PDO flags and does not let an options array weaken
+them: `ERRMODE_EXCEPTION`, `FETCH_ASSOC`, and `EMULATE_PREPARES = false`. The
+last one is not a performance tune-up: emulated prepares interpolate values
+client-side, which is exactly the property this package exists to remove.
+
+```php
+$db->pdo();                       // the underlying PDO, for tooling and tests
+$db->driver();                    // 'sqlite', 'mysql' or 'pgsql'
+$db->table('bookings');           // Query
+$db->schema();                    // Schema
+$db->transaction($fn);            // mixed
+$db->quoteIdentifier('bookings'); // '"bookings"' or '`bookings`'
+```
+
+`transaction($fn)` calls `$fn($db)`, commits on return, rolls back on any
+throwable, and rethrows the original exception. A nested call does not open a
+second transaction — PDO cannot — it creates a savepoint inside the open one, so
+a nested failure can be undone while the outer work survives.
+
+### Query
+
+Built only by `Connection::table()`. A table name is validated and quoted when
+the builder is created; every column is validated when it is passed.
+
+| Method | Result |
+|---|---|
+| `select(string ...$columns)` | `self`; no arguments means `*` |
+| `where(string $column, mixed $value)` | `self`; always `=`, `null` becomes `IS NULL` |
+| `whereIn(string $column, array $values)` | `self`; an empty list matches nothing |
+| `orderBy(string $column, SortDirection $direction = SortDirection::Ascending)` | `self` |
+| `limit(int $limit, int $offset = 0)` | `self` |
+| `get()` | `list<array<string, mixed>>` |
+| `first()` | `array<string, mixed>|null` |
+| `count()` | `int`; ignores `limit`, `offset` and `orderBy` |
+| `pluck(string $column)` | `list<mixed>` |
+| `insert(array $values)` | `int`, `lastInsertId()` |
+| `insertMany(array $rows)` | `int`, affected rows |
+| `update(array $values)` | `int`, affected rows |
+| `delete()` | `int`, affected rows |
+
+`SortDirection` is the PHP 8.6 enum, not a string and not a boolean:
+`orderBy('starts_at', SortDirection::Descending)`. There is no way to pass
+`"ASC"` from a request into a query.
+
+The builder is reusable. `get()` does not consume a cursor or cache a statement;
+it builds and runs the SQL again, so rows inserted after the first read are
+visible to the same object.
+
+### Schema and Table
+
+```php
+$schema->create('bookings', static function (Table $table): void {
+    $table->id();
+    $table->string('reference', 40);
+    $table->text('note')->nullable();
+    $table->integer('seats')->default(1);
+    $table->unique('reference');
+    $table->index('seats');
+});
+
+$schema->has('bookings');
+$schema->dropIfExists('bookings');
+```
+
+Table methods: `id()`, `string($name, $length = 255)`, `text()`, `integer()`,
+`boolean()`, `timestamp()`, `timestamps()`, `nullable()`, `default($value)`,
+`unique(...$columns)`, `index(...$columns)`.
+
+`nullable()` and `default()` apply to the column just declared. `default()`
+takes a literal value, never an SQL expression: it is quoted or rendered as a
+number, so `default('CURRENT_TIMESTAMP')` is the string, not the function.
+`id()` is
+`INTEGER PRIMARY KEY AUTOINCREMENT` on SQLite, `BIGINT UNSIGNED AUTO_INCREMENT
+PRIMARY KEY` on MySQL, and `BIGSERIAL PRIMARY KEY` on PostgreSQL. `timestamps()`
+adds nullable `created_at` and `updated_at`; it does not fill them, because the
+clock belongs to the application, not to the schema.
+
+There is no alter-table grammar in v1. A change of shape is a new migration.
+
+### Migrator
+
+```php
+$migrator = new Migrator($db, __DIR__ . '/migrations');
+
+$migrator->pending();       // list<string>, filename order
+$migrator->applied();       // list<string>, oldest first
+$migrator->migrate();       // list<string> applied by this call
+$migrator->rollback(1);     // list<string> rolled back, newest first
+```
+
+A migration file returns two closures and is applied in filename order:
+
+```php
+return [
+    'up' => static function (Connection $db): void { /* ... */ },
+    'down' => static function (Connection $db): void { /* ... */ },
+];
+```
+
+The ledger is the `schema_migrations` table: `migration` (primary key) and
+`applied_at`. A migration is recorded inside the same transaction as its `up()`.
+On SQLite and PostgreSQL that is atomic, DDL included. MySQL commits DDL
+implicitly, so a migration that fails after `CREATE TABLE` can leave the table
+behind even though no ledger row was written; make such a migration safe to
+re-run, or drop the table by hand before retrying. `rollback()` with nothing
+applied throws `E_NOTHING_TO_ROLLBACK`; asking for five steps when two are left
+rolls back two.
+
+### Errors
+
+Failures the package itself detects are a `Wispr\Database\DatabaseError` (a
+`RuntimeException`) with a stable `errorCode` and a `fix` string:
+
+| Code | Meaning | Fix |
+|---|---|---|
+| `E_SQL_IDENTIFIER` | a table or column name failed `^[A-Za-z_][A-Za-z0-9_]*$` | use plain ASCII identifiers; the builder quotes them |
+| `E_SQL_DRIVER` | the DSN prefix is not sqlite, mysql or pgsql | fix the DSN |
+| `E_MIGRATION_FAILED` | `up()`/`down()` threw, or the file shape is wrong | fix the migration and run again |
+| `E_NOTHING_TO_ROLLBACK` | no applied migration is left | check `applied()` first |
+
+Errors raised by the driver itself — a unique violation, a missing column —
+arrive unchanged as `PDOException`. Only the application knows whether a
+duplicate reference is a bug or a business rule, so the package does not decide
+for it.
+
+## A complete example
+
+Two files: one migration, and the script that connects, migrates and queries.
+Create `storage/` and `migrations/` first.
+
+`migrations/2026_12_08_000001_create_bookings.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Wispr\Database\Connection;
+use Wispr\Database\Table;
+
+return [
+    'up' => static function (Connection $db): void {
+        $db->schema()->create('bookings', static function (Table $table): void {
+            $table->id();
+            $table->string('reference', 40);
+            $table->string('guest');
+            $table->integer('seats')->default(1);
+            $table->timestamp('starts_at');
+            $table->text('note')->nullable();
+            $table->timestamps();
+            $table->unique('reference');
+            $table->index('starts_at');
+        });
+    },
+    'down' => static function (Connection $db): void {
+        $db->schema()->dropIfExists('bookings');
+    },
+];
+```
+
+`app.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Wispr\Database\Connection;
+use Wispr\Database\Migrator;
+
+require __DIR__ . '/vendor/autoload.php';
+
+$db = Connection::sqlite(__DIR__ . '/storage/app.sqlite');
+
+$migrator = new Migrator($db, __DIR__ . '/migrations');
+$migrator->migrate();
+
+$id = $db->table('bookings')->insert([
+    'reference' => 'BK-1042',
+    'guest' => 'Ada Lovelace',
+    'seats' => 2,
+    'starts_at' => '2026-12-10 09:00:00',
+]);
+
+$db->table('bookings')->insertMany([
+    [
+        'reference' => 'BK-1043',
+        'guest' => 'Grace Hopper',
+        'seats' => 4,
+        'starts_at' => '2026-12-09 14:00:00',
+    ],
+    [
+        'reference' => 'BK-1044',
+        'guest' => 'Alan Turing',
+        'seats' => 2,
+        'starts_at' => '2026-12-11 18:30:00',
+    ],
+]);
+
+$booking = $db->table('bookings')->where('reference', 'BK-1042')->first();
+
+$seated = $db->table('bookings')
+    ->select('reference', 'guest', 'starts_at')
+    ->whereIn('seats', [2, 4])
+    ->orderBy('starts_at', SortDirection::Descending)
+    ->limit(20)
+    ->get();
+
+$db->transaction(static function (Connection $db) use ($id): void {
+    $db->table('bookings')->where('id', $id)->update(['seats' => 3]);
+    $db->table('bookings')->insert([
+        'reference' => 'BK-1045',
+        'guest' => 'Edsger Dijkstra',
+        'seats' => 1,
+        'starts_at' => '2026-12-12 08:00:00',
+    ]);
+});
+
+$count = $db->table('bookings')->count();
+$references = $db->table('bookings')->orderBy('reference')->pluck('reference');
+```
+
+## Security rules
+
+These are the contract, not implementation notes.
+
+1. **Identifiers have a fixed shape.** Every table and column name is checked
+   against `^[A-Za-z_][A-Za-z0-9_]*$` and quoted per driver: `"name"` on SQLite
+   and PostgreSQL, `` `name` `` on MySQL. A name that does not match throws
+   `E_SQL_IDENTIFIER` before any SQL is prepared. `bookings; DROP TABLE bookings`
+   is refused, and the table is still there afterwards.
+2. **Values are always bound.** No value is concatenated into SQL, ever. Quotes,
+   newlines and emoji round-trip unchanged; the driver never parses them as
+   syntax.
+3. **No raw SQL, by design.** There is no `whereRaw()`, `selectRaw()`, `exec()`
+   or string-query method. If a caller can pass a string into SQL, the package
+   failed. The only free-form SQL in the package is internal, constant DDL.
+4. **The operator is not a parameter.** `where()` means `=`, `whereIn()` means
+   `IN`, and `null` means `IS NULL`. There is no third argument to smuggle
+   `<`, `LIKE` or `OR 1=1` through.
+5. **Sort direction is an enum.** `orderBy()` takes `SortDirection`, so a query
+   string cannot choose the SQL keyword.
+
+`Connection::pdo()` is public for tooling, tests and the rare repository that
+needs a report query the builder cannot express. That code is outside the
+package's guarantee: it is the application choosing to write SQL, not the
+builder handing it a string.
+
+## Identifiers
+
+An application that does not want an auto-incrementing integer can generate its
+own keys. Two column types and two generators, and nothing else:
+
+```php
+use Wispr\Database\Ulid;
+use Wispr\Database\Uuid;
+
+$db->schema()->create('events', static function ($table): void {
+    $table->uuid('id');      // CHAR(36), UUID on PostgreSQL
+    $table->ulid('stream');  // CHAR(26)
+});
+
+$db->table('events')->insert([
+    'id' => Uuid::v7(),          // time-ordered, index-friendly
+    'stream' => Ulid::generate(), // 26 characters, also time-ordered
+]);
+```
+
+**Prefer `Uuid::v7()`.** Its first 48 bits are a millisecond timestamp, so the
+values sort in creation order — which is what a primary-key index wants. `v4()`
+is random and stays available for identifiers that must not reveal when the row
+was written.
+
+**A ULID is the same trade, sharper**: 26 Crockford base32 characters, no
+dashes, and the creation time readable by anyone who sees the value.
+
+Both are stored as text, not `binary(16)`: a query, a log line and a support
+request stay readable without a conversion, and 20 bytes per row is a price worth
+paying for that.
+
+## What it deliberately does not do
+
+- **No ORM.** No model classes, no ActiveRecord, no static `find()`, no lazy
+  loading, no identity map, no change tracking. A repository is a class you
+  write.
+- **No relationships.** No `hasMany`, no eager loading, no join helper. Load the
+  second aggregate with a second query, or write the join in a repository.
+- **No alter-table builder.** Migrations create and drop tables in v1. A schema
+  change is a new table and a backfill, written explicitly.
+- **No `GROUP BY`, `HAVING`, `UNION`, subqueries or joins** in the query
+  builder. It covers row filters, ordering and pagination; the rest is a
+  repository's job.
+- **No table aliases or qualified names.** `bookings.reference` is not a valid
+  identifier in v1, because accepting it would widen the grammar the security
+  rule has to protect.
+- **No connection pooling, retries or read/write splitting.** PDO opens a
+  connection; the application decides its lifecycle.
+- **No schema introspection beyond `has()`.** No column listing, no diffing, no
+  "generate a migration from the models" — there are no models.
+
+
+---
+
+# MCP
+
+---
+title: MCP
+description: Let any agent read the map instead of guessing.
+---
+
+# MCP
+
+`wispr mcp` speaks the Model Context Protocol over stdin: one JSON-RPC 2.0
+message per line. Any MCP client — Claude Desktop, Cursor, an editor plugin, a
+local model through Ollama — can then ask the application about itself.
+
+```json
+{
+  "mcpServers": {
+    "wispr": {
+      "command": "php8.6",
+      "args": ["/path/to/app/bin/wispr", "mcp"]
+    }
+  }
+}
+```
+
+## The four tools
+
+- **`wispr_describe`** — every route with its handler and injected arguments,
+  every console command, every error code. The same array `wispr describe --json`
+  prints.
+- **`wispr_explain`** — a code, its HTTP status, its message, and the fix.
+- **`wispr_map_check`** — whether the committed map still matches the code. It
+  never rewrites anything.
+- **`wispr_map`** — recompiles the map and says how many routes and commands it
+  wrote.
+
+## Why the tools answer from the map
+
+An agent that invents a route is worse than an agent that cannot see any: the
+first produces code that 404s in production. Every tool above reads
+`app.map.php`, so what the agent learns is what the kernel will actually
+dispatch — not a second description that can drift.
+
+## The rule
+
+Every capability the kernel ships must be reachable through this surface, and the
+exposing happens **in the same commit** as the capability. A feature that exists
+only in PHP is half shipped.
+
+That rule lives in `AGENTS.md`, so a human and an agent read the same contract.
+
+## What it does not do
+
+No inference, no API key, no vendor. The framework never calls a model; it makes
+itself readable. Which model answers, and whether it runs locally, is the
+developer's choice — that is the point of doing it this way.
+
+
+---
+
+# PHP 8.6
+
+---
+title: PHP 8.6
+description: What the kernel uses, what it will use, and what it deliberately ignores.
+---
+
+# PHP 8.6
+
+8.6 is the floor of this framework, not a badge. The guard at the top of every
+`boot.php` refuses an older binary before anything else loads, so a downgrade
+fails with a sentence instead of a parse error three files later.
+
+Using *every* feature of a release is not a goal. A feature earns its place when
+it removes a bug, a dependency, or a line of code that could be written wrong.
+The rest is decoration.
+
+## What the kernel uses today
+
+| Feature | Where | Why |
+|---|---|---|
+| `Uri\Rfc3986\Uri` and `UriType` | `Request::fromGlobals()` | A request target of `//evil.example/path` is a network-path reference, not a path. `getUriType()` tells the two apart without a regex, so the kernel can refuse the ambiguous ones. |
+| Readonly property defaults | `Session\Cookie`, `HttpError`, `Map\ConsoleCommand` | The safe cookie flags — `Secure`, `HttpOnly`, `SameSite=Lax`, path `/` — are the default value of the property, so a caller cannot construct a cookie without them. |
+| First-class callable syntax | map compiler, `Surface` | Passing `strtoupper(...)` compiles to a direct call instead of wrapping a closure, and 8.6 optimises `array_map()` with it into a loop. |
+| `readonly` promoted properties, enums, `match`, `never` | throughout | The reason the kernel is readable at all. |
+
+`apps/example/tests/php86.php` pins these: if the runtime loses one of them, the
+suite fails by name before anything else runs.
+
+## What we will adopt when the need arrives
+
+- **`SortDirection`** — the moment `wispr/database` lands. `orderBy('starts_at',
+  SortDirection::Descending)` instead of a string or a boolean, and a shape other
+  libraries can accept without adapter code.
+- **`Time\Duration`** — for the session lock TTL and the scheduler. A duration
+  with nanosecond precision and no calendar units is exactly right for a timeout;
+  `DateInterval` is not.
+- **Partial function application** — for callbacks passed to `array_filter` and
+  `array_map` in the compiler, where a `?` reads better than an arrow function.
+- **`Uri\Rfc3986\UriBuilder`** — when the framework generates URLs, so assembly
+  is not string concatenation.
+- **`#[\Override]` on constants** — for package interfaces that pin constants.
+- **JSON error locations** — the MCP server reports a parse error; pointing at the
+  offset is one line better.
+
+## What does not apply here
+
+The polling API, TLS session resumption and 0-RTT, post-quantum sodium, the Intl
+range formatter, `pack()` endianness modifiers, `ZipArchive::openString()`,
+SNMP and SOAP additions. A secure-by-default HTTP kernel has no use for them, and
+claiming otherwise would be cargo cult. When a package needs one — an event loop,
+say — it depends on it there, not here.
+
+## The rule
+
+A new PHP feature is adopted with a test and a line of documentation in the same
+commit, like any other capability. "Because it is new" is not a reason, and
+neither is a feature list.
+
+
+---
+
+# Session and CSRF
+
+---
+title: Session and CSRF
+description: Lazy sessions, hardened cookies, and when a token is required.
+---
+
+# Session and CSRF
+
+## Nothing happens until you use it
+
+```php
+$session = Session::load($_COOKIE[Session::COOKIE] ?? null, new FileStore($root . '/var/sessions'));
+$session->set('cart', $items);
+$session->save();
+
+$cookie = $session->cookie(); // null until the session was actually used
+```
+
+No file is written and no cookie is emitted for a request that never touches the
+session. That is deliberate: an earlier kernel started a session on every
+request, which divided the throughput and left a file behind for every JSON
+client.
+
+## The cookie
+
+`Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`. Loosening any of them is an
+explicit argument, never a global switch.
+
+`Secure` is on whenever the request is https, and always in production. Over
+plain http the browser would silently drop the cookie, so the flag follows the
+transport instead of pretending.
+
+## CSRF
+
+```php
+$csrf->guard($request); // called by the front controller, before any handler
+```
+
+The guard refuses any state-changing request that **arrives with a session
+cookie** and carries no valid token — in the `_token` field or the
+`X-CSRF-Token` header.
+
+A request with no session cookie is left alone: a forged form has no session
+state to reuse, so the JSON API keeps working without a token dance. That is the
+one rule that makes CSRF both automatic and invisible.
+
+`GET /csrf` in the demo issues a token and therefore starts the session. A real
+form embeds `$csrf->field()`.
+
+## Locking, when you need it
+
+```php
+$session->lock();   // exclusive, held for the rest of the request
+// read, compute, write
+$session->unlock();
+```
+
+Writes are already atomic, so a lock is not needed to avoid a half-written file.
+It is needed when a lost update would be a bug: a cart, a counter, a
+read-modify-write. It is not automatic, because holding it serialises every
+request of one user — the classic reason AJAX feels slow.
+
+## Housekeeping
+
+`FileStore::gc()` deletes expired sessions, and one write in a hundred runs it.
+Dead sessions from browsers that never come back are collected without a cron
+job; lock files older than a day go with them.
+
+
+---
+
+# Validation
+
+---
+title: Validation
+description: Rules, messages, and why an unknown rule is an error.
+---
+
+# Validation
+
+```php
+$errors = $validator->validate(
+    ['startsAt' => $request->post['startsAt'] ?? null],
+    ['startsAt' => ['required', 'string', 'date']],
+);
+
+if (!$errors->isEmpty()) {
+    // $errors->all() is field => list of messages
+}
+```
+
+`Validator` is a plain object with no static state. Inject it; the container
+builds it because it has no constructor arguments.
+
+## Rules
+
+- `required` — present. `0` and `false` are values, `null`, `''` and `[]` are not
+- `string`, `int`, `float`, `bool` — types; `int` accepts `"42"` but not `"4.2"`
+- `email` — `filter_var` with `FILTER_VALIDATE_EMAIL`
+- `date` — ISO 8601 date and time, not just a date
+- `min:N`, `max:N` — characters, so they apply to strings
+- `in:a,b,c` — one of the listed values
+- `confirmed` — equals the sibling field `<name>_confirmation`
+
+## An unknown rule throws
+
+A rule name the framework does not know raises `UnknownRule` when the rules are
+read. It is never a quiet `true`.
+
+That is the whole point of this module: the legacy validator returned `true` for
+anything it did not recognise, so a typo in `required` validated everything. A
+validator that fails open is worse than no validator, because it is trusted.
+
+## Messages
+
+One message per field, and the field name is humanised: `startsAt` and
+`starts_at` both read as "Starts at". The message never contains the raw field
+name, which reads like a bug to whoever sees it.
+
+
+---
+
+# Error codes
+
+# Error codes
+
+Generated from `Wispr\ErrorCatalogue`. A code cannot exist in the framework without appearing here.
+
+## E_ROUTE_NOT_FOUND
+
+Status **404** - No route matches this path.
+
+Fix: Run `wispr map` after adding an attribute, and check the path.
+
+## E_METHOD_NOT_ALLOWED
+
+Status **405** - Wrong verb for this path.
+
+Fix: Use the verb declared in the attribute.
+
+## E_MAP_STALE
+
+Status **500** - app.map.php is older than the code.
+
+Fix: Run `wispr map` and commit the result.
+
+## E_MAP_MISSING
+
+Status **500** - app.map.php is missing, and this is not a development boot.
+
+Fix: Run `wispr map`, or set APP_ENV=dev to discover the sources at boot.
+
+## E_MAP_INVALID
+
+Status **500** - app.map.php is malformed: an entry is missing a field the kernel needs.
+
+Fix: Run `wispr map` to rebuild it, commit the result, and check nothing edited it by hand.
+
+## E_REQUEST_TARGET
+
+Status **400** - The request target is not an absolute path.
+
+Fix: Send an origin-form request line, for example GET /bookings; a target such as //host/path is refused.
+
+## E_CSRF
+
+Status **403** - The form token is missing or does not match this session.
+
+Fix: Send the token from GET /csrf in the _token field or the X-CSRF-Token header.
+
+## E_HANDLER_INVALID
+
+Status **500** - A route handler did not return a Response.
+
+Fix: A handler must return Wispr\Response; check the return type.
+
+## E_CONTAINER
+
+Status **500** - A dependency could not be built.
+
+Fix: Give the class a class-typed constructor, or no constructor at all.
+
+## E_INTERNAL
+
+Status **500** - Internal error.
+
+Fix: Read the server log.
+

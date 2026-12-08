@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP - Wispr</title>
+<meta name="description" content="Let any agent read the map instead of guessing.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1>MCP</h1>
+<p><code>wispr mcp</code> speaks the Model Context Protocol over stdin: one JSON-RPC 2.0 message per line. Any MCP client — Claude Desktop, Cursor, an editor plugin, a local model through Ollama — can then ask the application about itself.</p>
+<pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;wispr&quot;: {
+      &quot;command&quot;: &quot;php8.6&quot;,
+      &quot;args&quot;: [&quot;/path/to/app/bin/wispr&quot;, &quot;mcp&quot;]
+    }
+  }
+}</code></pre>
+<h2>The four tools</h2>
+<ul>
+<li><strong><code>wispr_describe</code></strong> — every route with its handler and injected arguments,</li>
+<p>every console command, every error code. The same array <code>wispr describe --json</code> prints.</p>
+<li><strong><code>wispr_explain</code></strong> — a code, its HTTP status, its message, and the fix.</li>
+<li><strong><code>wispr_map_check</code></strong> — whether the committed map still matches the code. It</li>
+<p>never rewrites anything.</p>
+<li><strong><code>wispr_map</code></strong> — recompiles the map and says how many routes and commands it</li>
+<p>wrote.</p>
+</ul>
+<h2>Why the tools answer from the map</h2>
+<p>An agent that invents a route is worse than an agent that cannot see any: the first produces code that 404s in production. Every tool above reads <code>app.map.php</code>, so what the agent learns is what the kernel will actually dispatch — not a second description that can drift.</p>
+<h2>The rule</h2>
+<p>Every capability the kernel ships must be reachable through this surface, and the exposing happens <strong>in the same commit</strong> as the capability. A feature that exists only in PHP is half shipped.</p>
+<p>That rule lives in <code>AGENTS.md</code>, so a human and an agent read the same contract.</p>
+<h2>What it does not do</h2>
+<p>No inference, no API key, no vendor. The framework never calls a model; it makes itself readable. Which model answers, and whether it runs locally, is the developer&apos;s choice — that is the point of doing it this way.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

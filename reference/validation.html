@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validation - Wispr</title>
+<meta name="description" content="Rules, messages, and why an unknown rule is an error.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1>Validation</h1>
+<pre><code>$errors = $validator-&gt;validate(
+    [&apos;startsAt&apos; =&gt; $request-&gt;post[&apos;startsAt&apos;] ?? null],
+    [&apos;startsAt&apos; =&gt; [&apos;required&apos;, &apos;string&apos;, &apos;date&apos;]],
+);
+
+if (!$errors-&gt;isEmpty()) {
+    // $errors-&gt;all() is field =&gt; list of messages
+}</code></pre>
+<p><code>Validator</code> is a plain object with no static state. Inject it; the container builds it because it has no constructor arguments.</p>
+<h2>Rules</h2>
+<ul>
+<li><code>required</code> — present. <code>0</code> and <code>false</code> are values, <code>null</code>, <code>&apos;&apos;</code> and <code>[]</code> are not</li>
+<li><code>string</code>, <code>int</code>, <code>float</code>, <code>bool</code> — types; <code>int</code> accepts <code>&quot;42&quot;</code> but not <code>&quot;4.2&quot;</code></li>
+<li><code>email</code> — <code>filter_var</code> with <code>FILTER_VALIDATE_EMAIL</code></li>
+<li><code>date</code> — ISO 8601 date and time, not just a date</li>
+<li><code>min:N</code>, <code>max:N</code> — characters, so they apply to strings</li>
+<li><code>in:a,b,c</code> — one of the listed values</li>
+<li><code>confirmed</code> — equals the sibling field <code>&lt;name&gt;_confirmation</code></li>
+</ul>
+<h2>An unknown rule throws</h2>
+<p>A rule name the framework does not know raises <code>UnknownRule</code> when the rules are read. It is never a quiet <code>true</code>.</p>
+<p>That is the whole point of this module: the legacy validator returned <code>true</code> for anything it did not recognise, so a typo in <code>required</code> validated everything. A validator that fails open is worse than no validator, because it is trusted.</p>
+<h2>Messages</h2>
+<p>One message per field, and the field name is humanised: <code>startsAt</code> and <code>starts_at</code> both read as &quot;Starts at&quot;. The message never contains the raw field name, which reads like a bug to whoever sees it.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

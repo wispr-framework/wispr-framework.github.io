@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install - Wispr</title>
+<meta name="description" content="Two working paths today, and the one command that replaces them both.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1>Install</h1>
+<p>Wispr is pre-alpha. There is no <code>composer create-project</code> to run yet, because nothing is published on Packagist. This page is honest about what works now, and what will replace it.</p>
+<p>PHP 8.6 is required. Every <code>boot.php</code> refuses an older binary before anything else loads, so a wrong version fails with a sentence rather than a parse error.</p>
+<h2>Path 1 — see it running</h2>
+<pre><code>git clone https://github.com/happytodev/wispr.git
+cd wispr
+composer install
+php apps/example/bin/wispr map
+php apps/example/bin/wispr db:migrate
+php apps/example/bin/wispr serve</code></pre>
+<p><code>composer install</code> brings Latte and PHPStan. The kernel itself has no runtime dependency, which is why the app works with <code>vendor/</code> half empty.</p>
+<p><code>wispr map</code> compiles <code>app.map.php</code> — the file that says what the application is. <code>db:migrate</code> applies the two demo migrations to a SQLite file in <code>var/</code>. <code>serve</code> starts PHP&apos;s built-in server on port 8000, with <code>APP_ENV=dev</code>, so the kernel discovers routes at boot instead of reading the map.</p>
+<p>Open <code>/bookings</code>: the page is Latte, and the same route answers JSON when the client sends <code>Accept: application/json</code>.</p>
+<h2>Path 2 — start your own application</h2>
+<pre><code>composer create-project wispr/app my-app --stability=alpha
+cd my-app
+php bin/wispr serve</code></pre>
+<p>The <code>--stability=alpha</code> flag lasts as long as there is no stable release: the skeleton is a pre-release, and Composer refuses one by default.</p>
+<p>The generated project requires <code>wispr/core</code> and Latte, and its <code>post-create-project-cmd</code> compiles the map for you. Nothing else to wire.</p>
+<p>Without Packagist access — or to see what the skeleton is before installing it — <code>apps/reference/</code> in this repository is the same folder, and copying it needs no edit: its <code>boot.php</code> finds the kernel beside the repository or in <code>vendor/wispr/core/</code>.</p>
+<h2>What replaces both</h2>
+<p><code>composer create-project wispr/app my-app</code>, once <code>0.1.0-alpha</code> is published. It will do exactly what path 2 describes, without the copying. The steps that have to happen before that — the Packagist account, the vendor name, the split repositories — are written in <code>PUBLISHING.md</code> in the repository, not in this page.</p>
+<h2>What does not exist yet</h2>
+<ul>
+<li><code>wispr/mail</code>, <code>wispr/queue</code>, <code>wispr/storage</code>, <code>wispr/scheduler</code>.</li>
+<li>An installer binary. <code>composer create-project</code> covers it until there is a</li>
+<p>reason for more.</p>
+<li>Archetypes beyond <code>reference</code>: <code>api</code>, <code>blog</code> (waiting on nothing now that</li>
+<p><code>wispr/database</code> exists), <code>docs</code>.</p>
+</ul>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

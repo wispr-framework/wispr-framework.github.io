@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error codes - Wispr</title>
+<meta name="description" content="Every framework failure, with the fix.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1>Error codes</h1>
+<p>Generated from <code>Wispr\ErrorCatalogue</code>. A code cannot exist in the framework without appearing here.</p>
+<h2>E_ROUTE_NOT_FOUND</h2>
+<p>Status <strong>404</strong> - No route matches this path.</p>
+<p>Fix: Run <code>wispr map</code> after adding an attribute, and check the path.</p>
+<h2>E_METHOD_NOT_ALLOWED</h2>
+<p>Status <strong>405</strong> - Wrong verb for this path.</p>
+<p>Fix: Use the verb declared in the attribute.</p>
+<h2>E_MAP_STALE</h2>
+<p>Status <strong>500</strong> - app.map.php is older than the code.</p>
+<p>Fix: Run <code>wispr map</code> and commit the result.</p>
+<h2>E_MAP_MISSING</h2>
+<p>Status <strong>500</strong> - app.map.php is missing, and this is not a development boot.</p>
+<p>Fix: Run <code>wispr map</code>, or set APP_ENV=dev to discover the sources at boot.</p>
+<h2>E_MAP_INVALID</h2>
+<p>Status <strong>500</strong> - app.map.php is malformed: an entry is missing a field the kernel needs.</p>
+<p>Fix: Run <code>wispr map</code> to rebuild it, commit the result, and check nothing edited it by hand.</p>
+<h2>E_REQUEST_TARGET</h2>
+<p>Status <strong>400</strong> - The request target is not an absolute path.</p>
+<p>Fix: Send an origin-form request line, for example GET /bookings; a target such as //host/path is refused.</p>
+<h2>E_CSRF</h2>
+<p>Status <strong>403</strong> - The form token is missing or does not match this session.</p>
+<p>Fix: Send the token from GET /csrf in the _token field or the X-CSRF-Token header.</p>
+<h2>E_HANDLER_INVALID</h2>
+<p>Status <strong>500</strong> - A route handler did not return a Response.</p>
+<p>Fix: A handler must return Wispr\Response; check the return type.</p>
+<h2>E_CONTAINER</h2>
+<p>Status <strong>500</strong> - A dependency could not be built.</p>
+<p>Fix: Give the class a class-typed constructor, or no constructor at all.</p>
+<h2>E_INTERNAL</h2>
+<p>Status <strong>500</strong> - Internal error.</p>
+<p>Fix: Read the server log.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wispr</title>
+<meta name="description" content="Small kernel, explicit map, no magic at boot. A PHP 8.6 framework.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1>Wispr</h1>
+<p>Wispr is a PHP framework with one idea: <strong>the application describes itself in a file you can read.</strong> You write attributes on your classes, <code>wispr map</code> compiles them into <code>app.map.php</code>, and the framework boots from that file. No scanning at runtime, no reflection per request, no container you have to configure.</p>
+<h2>Three rules</h2>
+<ul>
+<li><strong>Small.</strong> The kernel fits in a handful of files. Every feature you add is a</li>
+<p>feature you have to keep secure.</p>
+<li><strong>Secure by default.</strong> Escaping is not optional, cookies are hardened, and a</li>
+<p>failure carries a code plus the fix.</p>
+<li><strong>Predictable.</strong> One map, one CLI, one way to do each thing. An agent reading</li>
+<p>the map knows the whole surface of the app.</p>
+</ul>
+<h2>Your first route</h2>
+<pre><code>#[Get(&apos;/bookings/{booking}&apos;)]
+public function show(BookingRepository $bookings, int $booking): Response
+{
+    $found = $bookings-&gt;find($booking);
+
+    if ($found === null) {
+        throw new HttpError(404, &apos;E_BOOKING_NOT_FOUND&apos;, &apos;No such booking.&apos;, &apos;List them first: GET /bookings.&apos;);
+    }
+
+    return Response::json($found);
+}</code></pre>
+<p>Then <code>wispr map</code>, and the route exists. The repository arrives through the constructor, the id is cast from the path, and the failure carries a code and a fix.</p>
+<h2>What an app looks like</h2>
+<pre><code>app/Home/HomeController.php    #[Get(&apos;/&apos;)] and its template
+app/Shared/                    layout, view
+boot.php                       autoload + scan
+app.map.php                    committed
+public/index.php               five steps, nothing more</code></pre>
+<p>See <a href="/guides/app-structure.html">the app structure</a> for the layout and why it is organised by feature.</p>
+<h2>What Wispr is not</h2>
+<p>No ORM, no template engine, no admin panel in the core. Those are packages, and you install the ones you need.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First route - Wispr</title>
+<meta name="description" content="A route, a dependency, and a typed parameter, in five minutes.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1>Your first route</h1>
+<h2>1. Describe the route</h2>
+<p>A controller is a plain class. A route is an attribute on a public method.</p>
+<pre><code>final class BookingController
+{
+    #[Get(&apos;/bookings/{booking}&apos;)]
+    public function show(BookingRepository $bookings, int $booking): Response
+    {
+        return Response::json($bookings-&gt;find($booking));
+    }
+}</code></pre>
+<p>The parameter names in the path <strong>must</strong> match the parameter names in the method. <code>wispr map</code> refuses anything else.</p>
+<h2>2. Compile the map</h2>
+<pre><code>$ wispr map</code></pre>
+<p>It prints how many routes and commands it wrote. The counts are your app&apos;s, not a fixed number to match.</p>
+<p><code>app.map.php</code> is a normal PHP file. Read it, review it, commit it.</p>
+<h2>3. Serve</h2>
+<pre><code>$ wispr serve 127.0.0.1:8000
+$ curl 127.0.0.1:8000/bookings/1</code></pre>
+<h2>What just happened</h2>
+<ul>
+<li>The kernel found the route in the map, without scanning your code.</li>
+<li>The container built <code>BookingRepository</code> because it has no constructor</li>
+<p>arguments to resolve.</p>
+<li><code>int $booking</code> was cast from the path, and the handler received an integer.</li>
+</ul>
+<p>If the handler throws, the response carries an error code and a fix:</p>
+<pre><code>{&quot;error&quot;: {&quot;code&quot;: &quot;E_BOOKING_NOT_FOUND&quot;, &quot;message&quot;: &quot;...&quot;, &quot;fix&quot;: &quot;List the existing bookings first: GET /bookings.&quot;}}</code></pre>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>
