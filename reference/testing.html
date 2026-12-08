@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing - Wispr</title>
+<meta name="description" content="An in-process HTTP client that boots a real Wispr application and keeps its session.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1>Testing</h1>
+<p><code>wispr/testing</code> sends requests through the kernel without a web server. It boots the application the same way <code>public/index.php</code> does, dispatches through the same <code>Kernel</code>, and carries the session cookie from one response to the next, so the CSRF flow a browser performs is a plain test.</p>
+<pre><code>$app = new TestApp(__DIR__ . &apos;/..&apos;);
+
+$app-&gt;get(&apos;/&apos;)-&gt;assertStatus(200);</code></pre>
+<h2>Why an in-process client</h2>
+<p>A test that shells out to <code>php -S</code> pays for a port, a process, a readiness check and a teardown. At that point nobody runs it on every save, and the failures it would have caught arrive in production instead.</p>
+<p>This client removes the server, not the fidelity:</p>
+<ul>
+<li><strong>The same boot.</strong> <code>boot.php</code> is required, its PSR-4 prefixes are registered,</li>
+<p>the kernel helpers are loaded, and the kernel is built from <code>app.map.php</code> — or from the sources with <code>discover</code>, exactly like <code>APP_ENV=dev</code>.</p>
+<li><strong>The same guard.</strong> <code>Csrf::guard()</code> runs before dispatch, from the client, so a</li>
+<p>POST without a token is a 403 in the test and not a silent pass.</p>
+<li><strong>The same session.</strong> Each response&apos;s session cookie is sent with the next</li>
+<p>request. A flash written by a POST is readable by the GET that follows the 303.</p>
+<li><strong>Nothing written in the application.</strong> Session files live under</li>
+<p><code>sys_get_temp_dir()</code> and are removed when the client goes out of scope. The directory passed to the constructor is only read.</p>
+</ul>
+<h2>The API in short</h2>
+<h3>TestApp</h3>
+<pre><code>new TestApp(string $root, ?Container $container = null, array $options = []);</code></pre>
+<p><code>$root</code> holds <code>boot.php</code> and <code>app.map.php</code>. <code>$container</code> is where application services are bound; the client adds the request&apos;s <code>Session</code> and <code>Csrf</code> to it. Options:</p>
+<p>| Option | Default | Effect | |---|---|---| | <code>discover</code> | <code>false</code> | compile the sources at boot instead of reading <code>app.map.php</code> | | <code>verbose</code> | <code>true</code> | include the exception detail in rendered 5xx bodies |</p>
+<p>Requests:</p>
+<p>| Method | Signature | |---|---| | <code>get</code> | <code>get(string $path, array $headers = [])</code> | | <code>post</code> | <code>post(string $path, array $data = [], array $headers = [])</code> | | <code>put</code> | <code>put(string $path, array $data = [], array $headers = [])</code> | | <code>patch</code> | <code>patch(string $path, array $data = [], array $headers = [])</code> | | <code>delete</code> | <code>delete(string $path, array $headers = [])</code> |</p>
+<p>Every method returns a <code>TestResponse</code>. <code>$data</code> becomes the request&apos;s form values. Headers are case-insensitive. A query string is split from the path and parsed into <code>$request-&gt;query</code>, exactly as PHP fills <code>$_GET</code>, so <code>/search?q=map</code> routes to <code>/search</code> with <code>q</code> available to the handler.</p>
+<h3>TestResponse</h3>
+<p>| Method | Result | |---|---| | <code>status()</code> | <code>int</code> | | <code>body()</code> | <code>string</code> | | <code>json()</code> | <code>mixed</code>; decoded array, throws <code>RuntimeException</code> when the body is not JSON | | <code>header(string $name)</code> | <code>?string</code>, case-insensitive | | <code>location()</code> | <code>?string</code>, the <code>Location</code> header | | <code>assertStatus(int $code)</code> | <code>self</code>; throws <code>RuntimeException</code> naming the expected status, the actual one and a body excerpt |</p>
+<h2>A complete CSRF round trip</h2>
+<p>The page renders <code>$csrf-&gt;field()</code>; the test reads the token out of the HTML and posts it back with the same client. This is the whole flow, no mocks:</p>
+<pre><code>&lt;?php
+
+declare(strict_types=1);
+
+use Wispr\Testing\TestApp;
+
+require __DIR__ . &apos;/../vendor/autoload.php&apos;;
+
+$app = new TestApp(dirname(__DIR__));
+
+$page = $app-&gt;get(&apos;/&apos;)-&gt;assertStatus(200);
+
+preg_match(&apos;/name=&quot;_csrf_token&quot; value=&quot;([a-f0-9]{64})&quot;/&apos;, $page-&gt;body(), $matches);
+$token = $matches[1] ?? throw new RuntimeException(&apos;The page rendered no CSRF field.&apos;);
+
+$posted = $app-&gt;post(&apos;/contact&apos;, [
+    &apos;_csrf_token&apos; =&gt; $token,
+    &apos;email&apos; =&gt; &apos;ada@example.tld&apos;,
+    &apos;message&apos; =&gt; &apos;A message that is long enough.&apos;,
+]);
+
+$posted-&gt;assertStatus(303);
+
+if ($posted-&gt;location() !== &apos;/&apos;) {
+    throw new RuntimeException(&apos;The redirect did not point at /.&apos;);
+}
+
+$after = $app-&gt;get(&apos;/&apos;);
+
+if (!str_contains($after-&gt;body(), &apos;Thanks&apos;)) {
+    throw new RuntimeException(&apos;The flash did not survive the redirect.&apos;);
+}</code></pre>
+<p>Two properties are covered by that one test and cannot be covered by calling the handler directly: the guard accepts a real session token, and the session that issued it is the session that reads the flash.</p>
+<p>A JSON route is read with <code>json()</code>:</p>
+<pre><code>$data = $app-&gt;get(&apos;/api/ping&apos;)-&gt;assertStatus(200)-&gt;json();
+$data[&apos;status&apos;]; // &apos;ok&apos;</code></pre>
+<p><code>json()</code> throws when the body is HTML. That is deliberate: a typo in <code>Accept</code>, or a route that started returning an error page, fails at the assertion instead of returning <code>null</code> into the rest of the test.</p>
+<h2>What it deliberately does not do</h2>
+<ul>
+<li><strong>No browser.</strong> There is no JavaScript, no CSS, no DOM and no asset loading.</li>
+<p>The body is a string; an interactive page is outside this tool.</p>
+<li><strong>No redirect following.</strong> A 303 is a status and a <code>Location</code>; the next request</li>
+<p>is written out. That is the point — the flash is checked between the two.</p>
+<li><strong>No database fixtures.</strong> The application&apos;s real container and storage are</li>
+<p>used. The package does not migrate, seed, wrap in a transaction or reset a database; those belong to the application&apos;s own test setup.</p>
+<li><strong>No HTTP transport details.</strong> There is no status text, no chunking, no</li>
+<p>content negotiation beyond what the kernel itself does. If the behaviour depends on the wire, it is an integration test, not this one.</p>
+</ul>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>
