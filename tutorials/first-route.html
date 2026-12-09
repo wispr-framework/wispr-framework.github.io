@@ -14,8 +14,8 @@
 <nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
-<h1>Your first route</h1>
-<h2>1. Describe the route</h2>
+<h1 id="your-first-route">Your first route <a class="anchor" href="#your-first-route" aria-label="Link to this section">#</a></h1>
+<h2 id="1-describe-the-route">1. Describe the route <a class="anchor" href="#1-describe-the-route" aria-label="Link to this section">#</a></h2>
 <p>A controller is a plain class. A route is an attribute on a public method.</p>
 <pre><code>final class BookingController
 {
@@ -26,18 +26,17 @@
     }
 }</code></pre>
 <p>The parameter names in the path <strong>must</strong> match the parameter names in the method. <code>wispr map</code> refuses anything else.</p>
-<h2>2. Compile the map</h2>
+<h2 id="2-compile-the-map">2. Compile the map <a class="anchor" href="#2-compile-the-map" aria-label="Link to this section">#</a></h2>
 <pre><code>$ wispr map</code></pre>
 <p>It prints how many routes and commands it wrote. The counts are your app&apos;s, not a fixed number to match.</p>
 <p><code>app.map.php</code> is a normal PHP file. Read it, review it, commit it.</p>
-<h2>3. Serve</h2>
+<h2 id="3-serve">3. Serve <a class="anchor" href="#3-serve" aria-label="Link to this section">#</a></h2>
 <pre><code>$ wispr serve 127.0.0.1:8000
 $ curl 127.0.0.1:8000/bookings/1</code></pre>
-<h2>What just happened</h2>
+<h2 id="what-just-happened">What just happened <a class="anchor" href="#what-just-happened" aria-label="Link to this section">#</a></h2>
 <ul>
 <li>The kernel found the route in the map, without scanning your code.</li>
-<li>The container built <code>BookingRepository</code> because it has no constructor</li>
-<p>arguments to resolve.</p>
+<li>The container built <code>BookingRepository</code> because it has no constructor arguments to resolve.</li>
 <li><code>int $booking</code> was cast from the path, and the handler received an integer.</li>
 </ul>
 <p>If the handler throws, the response carries an error code and a fix:</p>

@@ -14,38 +14,32 @@
 <nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
-<h1>Why a compiled map</h1>
+<h1 id="why-a-compiled-map">Why a compiled map <a class="anchor" href="#why-a-compiled-map" aria-label="Link to this section">#</a></h1>
 <p>Most frameworks discover your code at boot: they scan directories, read attributes, and cache the result. Wispr compiles that work into <code>app.map.php</code> and commits it.</p>
-<h2>What it buys</h2>
+<h2 id="what-it-buys">What it buys <a class="anchor" href="#what-it-buys" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><strong>Zero discovery cost per request.</strong> The kernel reads one array.</li>
-<li><strong>A reviewable artefact.</strong> A new route is a line in a diff, visible in a pull</li>
-<p>request, before it runs anywhere.</p>
-<li><strong>A target for gates.</strong> A checker can read the map and refuse a route whose</li>
-<p>handler takes an unvalidated scalar, because the map records that.</p>
-<li><strong>A briefing for agents.</strong> <code>wispr describe --json</code> prints the whole surface of</li>
-<p>the application in one call.</p>
+<li><strong>A reviewable artefact.</strong> A new route is a line in a diff, visible in a pull request, before it runs anywhere.</li>
+<li><strong>A target for gates.</strong> A checker can read the map and refuse a route whose handler takes an unvalidated scalar, because the map records that.</li>
+<li><strong>A briefing for agents.</strong> <code>wispr describe --json</code> prints the whole surface of the application in one call.</li>
 </ul>
-<h2>How it stays fresh</h2>
+<h2 id="how-it-stays-fresh">How it stays fresh <a class="anchor" href="#how-it-stays-fresh" aria-label="Link to this section">#</a></h2>
 <p>Development never reads the file. With <code>APP_ENV=dev</code> the kernel scans the sources at boot and builds the table in memory, so a route added in the editor is live on the next boot. No command, no watcher, nothing to remember.</p>
 <p>Production boots from <code>app.map.php</code> and verifies a fingerprint of the sources before the first request. If the map no longer describes the code, the process refuses to start with <code>E_MAP_STALE</code> instead of serving a 404 nobody expected. The fingerprint hashes contents, never timestamps: a deploy that rewrites mtimes changes nothing.</p>
 <p><code>wispr map</code> is the publishing step. It writes the file, and <code>wispr map --check</code> fails in CI when it has drifted.</p>
-<h2>boot.php says what is scanned</h2>
+<h2 id="boot-php-says-what-is-scanned">boot.php says what is scanned <a class="anchor" href="#boot-php-says-what-is-scanned" aria-label="Link to this section">#</a></h2>
 <p><code>boot.php</code> returns two lists, and the difference matters:</p>
 <ul>
-<li><code>autoload</code> — everything the code may reference at runtime, the framework</li>
-<p>included</p>
+<li><code>autoload</code> — everything the code may reference at runtime, the framework included</li>
 <li><code>scan</code> — what the map compiler reads for attributes: the application only</li>
 </ul>
 <p>The framework is deliberately absent from <code>scan</code>. Editing the kernel therefore does not change the application&apos;s fingerprint, so its map stays valid.</p>
-<h2>What it costs</h2>
+<h2 id="what-it-costs">What it costs <a class="anchor" href="#what-it-costs" aria-label="Link to this section">#</a></h2>
 <ul>
-<li>The map is a generated file in your repository, and generated files deserve</li>
-<p>the same review as any other.</p>
-<li>Development pays for the scan at boot: a few milliseconds, once per boot —</li>
-<p>and once per worker when the app runs in worker mode.</p>
+<li>The map is a generated file in your repository, and generated files deserve the same review as any other.</li>
+<li>Development pays for the scan at boot: a few milliseconds, once per boot — and once per worker when the app runs in worker mode.</li>
 </ul>
-<h2>The rule</h2>
+<h2 id="the-rule">The rule <a class="anchor" href="#the-rule" aria-label="Link to this section">#</a></h2>
 <p>The map is not a cache that can go missing. It is part of the source, and a production boot that disagrees with it refuses to start.</p>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>

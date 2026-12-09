@@ -14,23 +14,20 @@
 <nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
-<h1>Archetypes</h1>
+<h1 id="archetypes">Archetypes <a class="anchor" href="#archetypes" aria-label="Link to this section">#</a></h1>
 <p>An archetype is a complete application folder under <code>apps/</code> that you copy to start a project. It is not a generator: there is no <code>wispr new</code> scaffolding a tree for you, no template variables, no hidden step. You copy the folder, change the name in <code>composer.json</code>, and edit files you can already read.</p>
 <p>That is deliberate. A folder you can open in an editor is the documentation; a generator is a second implementation that drifts from it.</p>
-<h2>The three archetypes</h2>
+<h2 id="the-three-archetypes">The three archetypes <a class="anchor" href="#the-three-archetypes" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th>Folder</th><th>Shape</th><th>What it demonstrates</th></tr></thead><tbody><tr><td><code>apps/reference/</code></td><td>HTML pages, one feature folder</td><td>The blank/default app: a route, a Latte template, a form with session and CSRF. Start here for a site.</td></tr><tr><td><code>apps/api/</code></td><td>JSON only, stateless</td><td>A JSON API with no session and no CSRF: health probe, a collection, validation, 201 and 422 responses.</td></tr><tr><td><code>apps/blog/</code></td><td>HTML pages + SQLite</td><td>A small publishing app on <code>wispr/database</code>: migrations, a repository, escaped HTML, a 404 domain error.</td></tr></tbody></table></div>
 <p><code>apps/example/</code> is not an archetype. It is the Booking demo, the suite the kernel is tested against; copy it only to see a larger application.</p>
-<h2>Which one to choose</h2>
+<h2 id="which-one-to-choose">Which one to choose <a class="anchor" href="#which-one-to-choose" aria-label="Link to this section">#</a></h2>
 <ul>
-<li><strong>Reference</strong> when the app serves pages to people, needs a session, or has a</li>
-<p>form. It carries the full front controller: static files, session, CSRF, boot, send.</p>
-<li><strong>API</strong> when the only client is a program. There is no session to load and no</li>
-<p>CSRF token to verify, so the front controller stays three steps: boot, handle, send. Add persistence yourself; the skeleton keeps nothing between requests.</p>
-<li><strong>Blog</strong> when you need storage and want the whole path shown once: a</li>
-<p>migration that creates a table, a seed, a repository that maps rows to a domain shape, a console command that runs the migrator, and a controller that reads through the repository. Replace <code>Blog</code> with your feature.</p>
+<li><strong>Reference</strong> when the app serves pages to people, needs a session, or has a form. It carries the full front controller: static files, session, CSRF, boot, send.</li>
+<li><strong>API</strong> when the only client is a program. There is no session to load and no CSRF token to verify, so the front controller stays three steps: boot, handle, send. Add persistence yourself; the skeleton keeps nothing between requests.</li>
+<li><strong>Blog</strong> when you need storage and want the whole path shown once: a migration that creates a table, a seed, a repository that maps rows to a domain shape, a console command that runs the migrator, and a controller that reads through the repository. Replace <code>Blog</code> with your feature.</li>
 </ul>
 <p>If you need pages *and* a database, start from the blog and add the reference app&apos;s session and CSRF to its front controller.</p>
-<h2>Copying one</h2>
+<h2 id="copying-one">Copying one <a class="anchor" href="#copying-one" aria-label="Link to this section">#</a></h2>
 <p>From the repository root:</p>
 <pre><code>cp -r apps/api ../my-api
 cd ../my-api</code></pre>
@@ -43,7 +40,7 @@ php8.6 apps/api/bin/wispr serve 127.0.0.1:8081
 php8.6 apps/blog/bin/wispr map
 php8.6 apps/blog/bin/wispr db:migrate
 php8.6 apps/blog/bin/wispr serve 127.0.0.1:8082</code></pre>
-<h2>What they share</h2>
+<h2 id="what-they-share">What they share <a class="anchor" href="#what-they-share" aria-label="Link to this section">#</a></h2>
 <p>All three have the same skeleton: <code>boot.php</code> with its two lists (<code>autoload</code> and <code>scan</code>), <code>autoload.php</code>, <code>public/index.php</code>, <code>bin/wispr</code>, <code>app.map.php</code>, a README and the repository&apos;s MIT LICENSE. <code>boot.php</code> finds the kernel at <code>../../src/</code> in the workshop and at <code>vendor/wispr/core/src/</code> once installed; the blog does the same for <code>vendor/wispr/database/src/</code>.</p>
 <p>Nothing in an archetype is privileged. The kernel has no application base class, no config file and no service provider list, so copying a folder is the whole ceremony.</p>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>

@@ -162,6 +162,23 @@ main tbody tr:last-child td { border-bottom: none; }
 main .align-center { text-align: center; }
 main .align-right { text-align: right; }
 
+/* A heading is an address: the link is there to be copied, so it only shows on
+   hover, and the offset keeps the target clear of the top of the viewport. */
+main h2, main h3, main h4 { scroll-margin-top: 1.5rem; }
+
+main .anchor {
+  margin-left: .4rem;
+  color: var(--muted);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+
+main h2:hover .anchor,
+main h3:hover .anchor,
+main h4:hover .anchor,
+main .anchor:focus { opacity: 1; }
+
 @media (max-width: 60rem) {
   body { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   header { position: static; }

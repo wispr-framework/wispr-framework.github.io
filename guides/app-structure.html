@@ -14,7 +14,7 @@
 <nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
-<h1>App structure</h1>
+<h1 id="app-structure">App structure <a class="anchor" href="#app-structure" aria-label="Link to this section">#</a></h1>
 <pre><code>myapp/
 ├── boot.php                 autoload + scan
 ├── autoload.php             the PSR-4 loader
@@ -33,17 +33,15 @@
 │   └── sessions/
 └── bin/
     └── wispr</code></pre>
-<h2>Why by feature</h2>
+<h2 id="why-by-feature">Why by feature <a class="anchor" href="#why-by-feature" aria-label="Link to this section">#</a></h2>
 <p><code>app/Home/</code> holds the route, the form handling and the template of one feature. Not because it looks tidy — because of what it makes mechanical:</p>
 <ul>
 <li><strong>Deleting a feature is one folder.</strong> <code>rm -rf app/Home</code>, then <code>wispr map</code>.</li>
-<li><strong>Coupling becomes visible.</strong> When <code>Home</code> uses something from <code>Booking</code>, it is</li>
-<p>an import between two folders, which a reader sees.</p>
-<li><strong>An agent reads one folder.</strong> Asked to change a page, it reads three files</li>
-<p>instead of scanning a directory of two hundred controllers.</p>
+<li><strong>Coupling becomes visible.</strong> When <code>Home</code> uses something from <code>Booking</code>, it is an import between two folders, which a reader sees.</li>
+<li><strong>An agent reads one folder.</strong> Asked to change a page, it reads three files instead of scanning a directory of two hundred controllers.</li>
 </ul>
 <p>The cost is real and accepted: shared things need a home, and <code>app/Shared/</code> becomes a dumping ground unless you decide what may enter it.</p>
-<h2>The two lists in boot.php</h2>
+<h2 id="the-two-lists-in-boot-php">The two lists in boot.php <a class="anchor" href="#the-two-lists-in-boot-php" aria-label="Link to this section">#</a></h2>
 <pre><code>return [
     &apos;autoload&apos; =&gt; [
         &apos;App\\&apos; =&gt; __DIR__ . &apos;/app/&apos;,
@@ -54,7 +52,7 @@
     ],
 ];</code></pre>
 <p><code>autoload</code> is everything the code may reference. <code>scan</code> is what <code>wispr map</code> reads for attributes: the application only. Keeping the framework out of <code>scan</code> means editing the kernel does not invalidate the application&apos;s map.</p>
-<h2>The front controller, in five steps</h2>
+<h2 id="the-front-controller-in-five-steps">The front controller, in five steps <a class="anchor" href="#the-front-controller-in-five-steps" aria-label="Link to this section">#</a></h2>
 <pre><code>$path = (string) parse_url($_SERVER[&apos;REQUEST_URI&apos;] ?? &apos;/&apos;, PHP_URL_PATH);
 
 // 1. a file that exists is handed back to the dev server

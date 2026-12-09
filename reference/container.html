@@ -14,7 +14,7 @@
 <nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
-<h1>Container</h1>
+<h1 id="container">Container <a class="anchor" href="#container" aria-label="Link to this section">#</a></h1>
 <p>No definitions file, no service providers. The container reads constructor types and builds what it can.</p>
 <pre><code>final class BookingController
 {
@@ -22,17 +22,17 @@
     {
     }
 }</code></pre>
-<h2>The rule</h2>
+<h2 id="the-rule">The rule <a class="anchor" href="#the-rule" aria-label="Link to this section">#</a></h2>
 <p>Every constructor parameter must be <strong>class-typed</strong>. A scalar — a string, an int, a path — is refused with a clear message, because a container that guesses a string is a container that wires the wrong path in production.</p>
 <p>An application that needs a configuration value passes it where it creates the object, not through the container.</p>
-<h2>Ports and adapters</h2>
+<h2 id="ports-and-adapters">Ports and adapters <a class="anchor" href="#ports-and-adapters" aria-label="Link to this section">#</a></h2>
 <pre><code>$container-&gt;bind(Mailer::class, SmtpMailer::class);</code></pre>
 <p>A handler that asks for <code>Mailer</code> receives <code>SmtpMailer</code>. That is the whole hexagonal story: a domain class depends on an interface, and the front controller picks the adapter. In tests, <code>bind(Mailer::class, FakeMailer::class)</code>.</p>
 <p><code>set($instance, $abstract)</code> registers an existing instance under an interface — that is how the session and the CSRF service reach handlers.</p>
-<h2>Resolution order</h2>
+<h2 id="resolution-order">Resolution order <a class="anchor" href="#resolution-order" aria-label="Link to this section">#</a></h2>
 <p>1. an instance registered for the requested name 2. the bound implementation, or an instance registered for it 3. a new one, built from its constructor</p>
 <p>One instance per class per request: two handlers asking for the same repository share it.</p>
-<h2>What it is not</h2>
+<h2 id="what-it-is-not">What it is not <a class="anchor" href="#what-it-is-not" aria-label="Link to this section">#</a></h2>
 <p>No lazy proxies, no tags, no decorators, no scopes. Those solve problems a kernel this small does not have, and every one of them would need a definition file to read.</p>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>

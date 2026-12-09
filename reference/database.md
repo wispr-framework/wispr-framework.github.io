@@ -37,6 +37,24 @@ value objects. Nothing in the database package knows what a Booking is, and that
 is the point: the SQL is in one readable place per aggregate, not spread across
 annotations and magic finders.
 
+### Is that final?
+
+Two different promises hide in that question, so here are two different answers.
+
+**Final:** the kernel will never contain an ORM, `wispr/database` will never turn
+into one, and this query builder will never gain lazy loading or a hidden query.
+Those are the parts that make a small framework predictable, and they are not
+negotiable.
+
+**Open:** an ORM could exist one day as its own package — `wispr/orm` — built on
+the same `Connection`, installed by the applications that want it, required by
+nothing else. It would not be part of this package, and the day it exists, the
+rules above would still apply to it: explicit loads, no query triggered by
+reading a property, no static `find()`.
+
+The distinction matters because "no ORM" is a design decision about *this*
+package, not a rule imposed on everyone who uses the framework.
+
 ## The API in short
 
 ### Connection

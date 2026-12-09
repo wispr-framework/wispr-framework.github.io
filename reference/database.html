@@ -14,26 +14,28 @@
 <nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
-<h1>Database</h1>
+<h1 id="database">Database <a class="anchor" href="#database" aria-label="Link to this section">#</a></h1>
 <p><code>wispr/database</code> is an optional package: one connection wrapper, one query builder, one schema builder, one migrator. It adds no runtime dependency — PDO is part of PHP — and it never becomes a model layer.</p>
 <pre><code>$db = Connection::sqlite(__DIR__ . &apos;/storage/app.sqlite&apos;);
 
 $booking = $db-&gt;table(&apos;bookings&apos;)
     -&gt;where(&apos;reference&apos;, &apos;BK-1042&apos;)
     -&gt;first();</code></pre>
-<h2>Why there is no ORM</h2>
+<h2 id="why-there-is-no-orm">Why there is no ORM <a class="anchor" href="#why-there-is-no-orm" aria-label="Link to this section">#</a></h2>
 <p>An ORM makes three promises, and this framework needs none of them.</p>
 <ul>
-<li><strong>A model class per table.</strong> It looks like the domain, but it is a row with</li>
-<p>methods. The moment a booking has behaviour, the model and the table start disagreeing, and the mapping code becomes the application.</p>
-<li><strong>Lazy loading.</strong> A loop over twenty bookings runs twenty-one queries. The</li>
-<p>cost is invisible in the code that triggers it, which is why every team eventually bans it by convention.</p>
-<li><strong>An identity map and a unit of work.</strong> They are the right answer to a problem</li>
-<p>that appears only when objects are long-lived. A request-scoped repository does not have that problem.</p>
+<li><strong>A model class per table.</strong> It looks like the domain, but it is a row with methods. The moment a booking has behaviour, the model and the table start disagreeing, and the mapping code becomes the application.</li>
+<li><strong>Lazy loading.</strong> A loop over twenty bookings runs twenty-one queries. The cost is invisible in the code that triggers it, which is why every team eventually bans it by convention.</li>
+<li><strong>An identity map and a unit of work.</strong> They are the right answer to a problem that appears only when objects are long-lived. A request-scoped repository does not have that problem.</li>
 </ul>
 <p>A repository is a plain class the application writes. It takes the <code>Connection</code> in its constructor, runs the queries it needs, and returns arrays or its own value objects. Nothing in the database package knows what a Booking is, and that is the point: the SQL is in one readable place per aggregate, not spread across annotations and magic finders.</p>
-<h2>The API in short</h2>
-<h3>Connection</h3>
+<h3 id="is-that-final">Is that final? <a class="anchor" href="#is-that-final" aria-label="Link to this section">#</a></h3>
+<p>Two different promises hide in that question, so here are two different answers.</p>
+<p><strong>Final:</strong> the kernel will never contain an ORM, <code>wispr/database</code> will never turn into one, and this query builder will never gain lazy loading or a hidden query. Those are the parts that make a small framework predictable, and they are not negotiable.</p>
+<p><strong>Open:</strong> an ORM could exist one day as its own package — <code>wispr/orm</code> — built on the same <code>Connection</code>, installed by the applications that want it, required by nothing else. It would not be part of this package, and the day it exists, the rules above would still apply to it: explicit loads, no query triggered by reading a property, no static <code>find()</code>.</p>
+<p>The distinction matters because &quot;no ORM&quot; is a design decision about *this* package, not a rule imposed on everyone who uses the framework.</p>
+<h2 id="the-api-in-short">The API in short <a class="anchor" href="#the-api-in-short" aria-label="Link to this section">#</a></h2>
+<h3 id="connection">Connection <a class="anchor" href="#connection" aria-label="Link to this section">#</a></h3>
 <pre><code>Connection::sqlite(string $path = &apos;:memory:&apos;);
 Connection::mysql(string $dsn, string $user, string $password);
 Connection::pgsql(string $dsn, string $user, string $password);
@@ -47,12 +49,12 @@ $db-&gt;schema();                    // Schema
 $db-&gt;transaction($fn);            // mixed
 $db-&gt;quoteIdentifier(&apos;bookings&apos;); // &apos;&quot;bookings&quot;&apos; or &apos;`bookings`&apos;</code></pre>
 <p><code>transaction($fn)</code> calls <code>$fn($db)</code>, commits on return, rolls back on any throwable, and rethrows the original exception. A nested call does not open a second transaction — PDO cannot — it creates a savepoint inside the open one, so a nested failure can be undone while the outer work survives.</p>
-<h3>Query</h3>
+<h3 id="query">Query <a class="anchor" href="#query" aria-label="Link to this section">#</a></h3>
 <p>Built only by <code>Connection::table()</code>. A table name is validated and quoted when the builder is created; every column is validated when it is passed.</p>
 <div class="table-wrap"><table><thead><tr><th>Method</th><th>Result</th></tr></thead><tbody><tr><td><code>select(string ...$columns)</code></td><td><code>self</code>; no arguments means <code>*</code></td></tr><tr><td><code>where(string $column, mixed $value)</code></td><td><code>self</code>; always <code>=</code>, <code>null</code> becomes <code>IS NULL</code></td></tr><tr><td><code>whereIn(string $column, array $values)</code></td><td><code>self</code>; an empty list matches nothing</td></tr><tr><td><code>orderBy(string $column, SortDirection $direction = SortDirection::Ascending)</code></td><td><code>self</code></td></tr><tr><td><code>limit(int $limit, int $offset = 0)</code></td><td><code>self</code></td></tr><tr><td><code>get()</code></td><td><code>list&lt;array&lt;string, mixed&gt;&gt;</code></td></tr><tr><td><code>first()</code></td><td>`array&lt;string, mixed&gt;</td><td>null`</td></tr><tr><td><code>count()</code></td><td><code>int</code>; ignores <code>limit</code>, <code>offset</code> and <code>orderBy</code></td></tr><tr><td><code>pluck(string $column)</code></td><td><code>list&lt;mixed&gt;</code></td></tr><tr><td><code>insert(array $values)</code></td><td><code>int</code>, <code>lastInsertId()</code></td></tr><tr><td><code>insertMany(array $rows)</code></td><td><code>int</code>, affected rows</td></tr><tr><td><code>update(array $values)</code></td><td><code>int</code>, affected rows</td></tr><tr><td><code>delete()</code></td><td><code>int</code>, affected rows</td></tr></tbody></table></div>
 <p><code>SortDirection</code> is the PHP 8.6 enum, not a string and not a boolean: <code>orderBy(&apos;starts_at&apos;, SortDirection::Descending)</code>. There is no way to pass <code>&quot;ASC&quot;</code> from a request into a query.</p>
 <p>The builder is reusable. <code>get()</code> does not consume a cursor or cache a statement; it builds and runs the SQL again, so rows inserted after the first read are visible to the same object.</p>
-<h3>Schema and Table</h3>
+<h3 id="schema-and-table">Schema and Table <a class="anchor" href="#schema-and-table" aria-label="Link to this section">#</a></h3>
 <pre><code>$schema-&gt;create(&apos;bookings&apos;, static function (Table $table): void {
     $table-&gt;id();
     $table-&gt;string(&apos;reference&apos;, 40);
@@ -67,7 +69,7 @@ $schema-&gt;dropIfExists(&apos;bookings&apos;);</code></pre>
 <p>Table methods: <code>id()</code>, <code>string($name, $length = 255)</code>, <code>text()</code>, <code>integer()</code>, <code>boolean()</code>, <code>timestamp()</code>, <code>timestamps()</code>, <code>nullable()</code>, <code>default($value)</code>, <code>unique(...$columns)</code>, <code>index(...$columns)</code>.</p>
 <p><code>nullable()</code> and <code>default()</code> apply to the column just declared. <code>default()</code> takes a literal value, never an SQL expression: it is quoted or rendered as a number, so <code>default(&apos;CURRENT_TIMESTAMP&apos;)</code> is the string, not the function. <code>id()</code> is <code>INTEGER PRIMARY KEY AUTOINCREMENT</code> on SQLite, <code>BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY</code> on MySQL, and <code>BIGSERIAL PRIMARY KEY</code> on PostgreSQL. <code>timestamps()</code> adds nullable <code>created_at</code> and <code>updated_at</code>; it does not fill them, because the clock belongs to the application, not to the schema.</p>
 <p>There is no alter-table grammar in v1. A change of shape is a new migration.</p>
-<h3>Migrator</h3>
+<h3 id="migrator">Migrator <a class="anchor" href="#migrator" aria-label="Link to this section">#</a></h3>
 <pre><code>$migrator = new Migrator($db, __DIR__ . &apos;/migrations&apos;);
 
 $migrator-&gt;pending();       // list&lt;string&gt;, filename order
@@ -80,11 +82,11 @@ $migrator-&gt;rollback(1);     // list&lt;string&gt; rolled back, newest first</
     &apos;down&apos; =&gt; static function (Connection $db): void { /* ... */ },
 ];</code></pre>
 <p>The ledger is the <code>schema_migrations</code> table: <code>migration</code> (primary key) and <code>applied_at</code>. A migration is recorded inside the same transaction as its <code>up()</code>. On SQLite and PostgreSQL that is atomic, DDL included. MySQL commits DDL implicitly, so a migration that fails after <code>CREATE TABLE</code> can leave the table behind even though no ledger row was written; make such a migration safe to re-run, or drop the table by hand before retrying. <code>rollback()</code> with nothing applied throws <code>E_NOTHING_TO_ROLLBACK</code>; asking for five steps when two are left rolls back two.</p>
-<h3>Errors</h3>
+<h3 id="errors">Errors <a class="anchor" href="#errors" aria-label="Link to this section">#</a></h3>
 <p>Failures the package itself detects are a <code>Wispr\Database\DatabaseError</code> (a <code>RuntimeException</code>) with a stable <code>errorCode</code> and a <code>fix</code> string:</p>
 <div class="table-wrap"><table><thead><tr><th>Code</th><th>Meaning</th><th>Fix</th></tr></thead><tbody><tr><td><code>E_SQL_IDENTIFIER</code></td><td>a table or column name failed <code>^[A-Za-z_][A-Za-z0-9_]*$</code></td><td>use plain ASCII identifiers; the builder quotes them</td></tr><tr><td><code>E_SQL_DRIVER</code></td><td>the DSN prefix is not sqlite, mysql or pgsql</td><td>fix the DSN</td></tr><tr><td><code>E_MIGRATION_FAILED</code></td><td><code>up()</code>/<code>down()</code> threw, or the file shape is wrong</td><td>fix the migration and run again</td></tr><tr><td><code>E_NOTHING_TO_ROLLBACK</code></td><td>no applied migration is left</td><td>check <code>applied()</code> first</td></tr></tbody></table></div>
 <p>Errors raised by the driver itself — a unique violation, a missing column — arrive unchanged as <code>PDOException</code>. Only the application knows whether a duplicate reference is a bug or a business rule, so the package does not decide for it.</p>
-<h2>A complete example</h2>
+<h2 id="a-complete-example">A complete example <a class="anchor" href="#a-complete-example" aria-label="Link to this section">#</a></h2>
 <p>Two files: one migration, and the script that connects, migrates and queries. Create <code>storage/</code> and <code>migrations/</code> first.</p>
 <p><code>migrations/2026_12_08_000001_create_bookings.php</code>:</p>
 <pre><code>&lt;?php
@@ -170,11 +172,11 @@ $db-&gt;transaction(static function (Connection $db) use ($id): void {
 
 $count = $db-&gt;table(&apos;bookings&apos;)-&gt;count();
 $references = $db-&gt;table(&apos;bookings&apos;)-&gt;orderBy(&apos;reference&apos;)-&gt;pluck(&apos;reference&apos;);</code></pre>
-<h2>Security rules</h2>
+<h2 id="security-rules">Security rules <a class="anchor" href="#security-rules" aria-label="Link to this section">#</a></h2>
 <p>These are the contract, not implementation notes.</p>
 <p>1. <strong>Identifiers have a fixed shape.</strong> Every table and column name is checked against <code>^[A-Za-z_][A-Za-z0-9_]*$</code> and quoted per driver: <code>&quot;name&quot;</code> on SQLite and PostgreSQL, `<code> </code>name<code> </code><code> on MySQL. A name that does not match throws </code>E_SQL_IDENTIFIER<code> before any SQL is prepared. </code>bookings; DROP TABLE bookings<code> is refused, and the table is still there afterwards. 2. <strong>Values are always bound.</strong> No value is concatenated into SQL, ever. Quotes, newlines and emoji round-trip unchanged; the driver never parses them as syntax. 3. <strong>No raw SQL, by design.</strong> There is no </code>whereRaw()<code>, </code>selectRaw()<code>, </code>exec()<code> or string-query method. If a caller can pass a string into SQL, the package failed. The only free-form SQL in the package is internal, constant DDL. 4. <strong>The operator is not a parameter.</strong> </code>where()<code> means </code>=<code>, </code>whereIn()<code> means </code>IN<code>, and </code>null<code> means </code>IS NULL<code>. There is no third argument to smuggle </code>&lt;<code>, </code>LIKE<code> or </code>OR 1=1<code> through. 5. <strong>Sort direction is an enum.</strong> </code>orderBy()<code> takes </code>SortDirection`, so a query string cannot choose the SQL keyword.</p>
 <p><code>Connection::pdo()</code> is public for tooling, tests and the rare repository that needs a report query the builder cannot express. That code is outside the package&apos;s guarantee: it is the application choosing to write SQL, not the builder handing it a string.</p>
-<h2>Identifiers</h2>
+<h2 id="identifiers">Identifiers <a class="anchor" href="#identifiers" aria-label="Link to this section">#</a></h2>
 <p>An application that does not want an auto-incrementing integer can generate its own keys. Two column types and two generators, and nothing else:</p>
 <pre><code>use Wispr\Database\Ulid;
 use Wispr\Database\Uuid;
@@ -191,22 +193,15 @@ $db-&gt;table(&apos;events&apos;)-&gt;insert([
 <p><strong>Prefer <code>Uuid::v7()</code>.</strong> Its first 48 bits are a millisecond timestamp, so the values sort in creation order — which is what a primary-key index wants. <code>v4()</code> is random and stays available for identifiers that must not reveal when the row was written.</p>
 <p><strong>A ULID is the same trade, sharper</strong>: 26 Crockford base32 characters, no dashes, and the creation time readable by anyone who sees the value.</p>
 <p>Both are stored as text, not <code>binary(16)</code>: a query, a log line and a support request stay readable without a conversion, and 20 bytes per row is a price worth paying for that.</p>
-<h2>What it deliberately does not do</h2>
+<h2 id="what-it-deliberately-does-not-do">What it deliberately does not do <a class="anchor" href="#what-it-deliberately-does-not-do" aria-label="Link to this section">#</a></h2>
 <ul>
-<li><strong>No ORM.</strong> No model classes, no ActiveRecord, no static <code>find()</code>, no lazy</li>
-<p>loading, no identity map, no change tracking. A repository is a class you write.</p>
-<li><strong>No relationships.</strong> No <code>hasMany</code>, no eager loading, no join helper. Load the</li>
-<p>second aggregate with a second query, or write the join in a repository.</p>
-<li><strong>No alter-table builder.</strong> Migrations create and drop tables in v1. A schema</li>
-<p>change is a new table and a backfill, written explicitly.</p>
-<li><strong>No <code>GROUP BY</code>, <code>HAVING</code>, <code>UNION</code>, subqueries or joins</strong> in the query</li>
-<p>builder. It covers row filters, ordering and pagination; the rest is a repository&apos;s job.</p>
-<li><strong>No table aliases or qualified names.</strong> <code>bookings.reference</code> is not a valid</li>
-<p>identifier in v1, because accepting it would widen the grammar the security rule has to protect.</p>
-<li><strong>No connection pooling, retries or read/write splitting.</strong> PDO opens a</li>
-<p>connection; the application decides its lifecycle.</p>
-<li><strong>No schema introspection beyond <code>has()</code>.</strong> No column listing, no diffing, no</li>
-<p>&quot;generate a migration from the models&quot; — there are no models.</p>
+<li><strong>No ORM.</strong> No model classes, no ActiveRecord, no static <code>find()</code>, no lazy loading, no identity map, no change tracking. A repository is a class you write.</li>
+<li><strong>No relationships.</strong> No <code>hasMany</code>, no eager loading, no join helper. Load the second aggregate with a second query, or write the join in a repository.</li>
+<li><strong>No alter-table builder.</strong> Migrations create and drop tables in v1. A schema change is a new table and a backfill, written explicitly.</li>
+<li><strong>No <code>GROUP BY</code>, <code>HAVING</code>, <code>UNION</code>, subqueries or joins</strong> in the query builder. It covers row filters, ordering and pagination; the rest is a repository&apos;s job.</li>
+<li><strong>No table aliases or qualified names.</strong> <code>bookings.reference</code> is not a valid identifier in v1, because accepting it would widen the grammar the security rule has to protect.</li>
+<li><strong>No connection pooling, retries or read/write splitting.</strong> PDO opens a connection; the application decides its lifecycle.</li>
+<li><strong>No schema introspection beyond <code>has()</code>.</strong> No column listing, no diffing, no &quot;generate a migration from the models&quot; — there are no models.</li>
 </ul>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>

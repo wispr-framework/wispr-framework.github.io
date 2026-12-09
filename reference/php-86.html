@@ -14,29 +14,24 @@
 <nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
-<h1>PHP 8.6</h1>
+<h1 id="php-8-6">PHP 8.6 <a class="anchor" href="#php-8-6" aria-label="Link to this section">#</a></h1>
 <p>8.6 is the floor of this framework, not a badge. The guard at the top of every <code>boot.php</code> refuses an older binary before anything else loads, so a downgrade fails with a sentence instead of a parse error three files later.</p>
 <p>Using *every* feature of a release is not a goal. A feature earns its place when it removes a bug, a dependency, or a line of code that could be written wrong. The rest is decoration.</p>
-<h2>What the kernel uses today</h2>
+<h2 id="what-the-kernel-uses-today">What the kernel uses today <a class="anchor" href="#what-the-kernel-uses-today" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th>Feature</th><th>Where</th><th>Why</th></tr></thead><tbody><tr><td><code>Uri\Rfc3986\Uri</code> and <code>UriType</code></td><td><code>Request::fromGlobals()</code></td><td>A request target of <code>//evil.example/path</code> is a network-path reference, not a path. <code>getUriType()</code> tells the two apart without a regex, so the kernel can refuse the ambiguous ones.</td></tr><tr><td>Readonly property defaults</td><td><code>Session\Cookie</code>, <code>HttpError</code>, <code>Map\ConsoleCommand</code></td><td>The safe cookie flags — <code>Secure</code>, <code>HttpOnly</code>, <code>SameSite=Lax</code>, path <code>/</code> — are the default value of the property, so a caller cannot construct a cookie without them.</td></tr><tr><td>First-class callable syntax</td><td>map compiler, <code>Surface</code></td><td>Passing <code>strtoupper(...)</code> compiles to a direct call instead of wrapping a closure, and 8.6 optimises <code>array_map()</code> with it into a loop.</td></tr><tr><td><code>readonly</code> promoted properties, enums, <code>match</code>, <code>never</code></td><td>throughout</td><td>The reason the kernel is readable at all.</td></tr></tbody></table></div>
 <p><code>apps/example/tests/php86.php</code> pins these: if the runtime loses one of them, the suite fails by name before anything else runs.</p>
-<h2>What we will adopt when the need arrives</h2>
+<h2 id="what-we-will-adopt-when-the-need-arrives">What we will adopt when the need arrives <a class="anchor" href="#what-we-will-adopt-when-the-need-arrives" aria-label="Link to this section">#</a></h2>
 <ul>
-<li><strong><code>SortDirection</code></strong> — the moment <code>wispr/database</code> lands. `orderBy(&apos;starts_at&apos;,</li>
-<p>SortDirection::Descending)` instead of a string or a boolean, and a shape other libraries can accept without adapter code.</p>
-<li><strong><code>Time\Duration</code></strong> — for the session lock TTL and the scheduler. A duration</li>
-<p>with nanosecond precision and no calendar units is exactly right for a timeout; <code>DateInterval</code> is not.</p>
-<li><strong>Partial function application</strong> — for callbacks passed to <code>array_filter</code> and</li>
-<p><code>array_map</code> in the compiler, where a <code>?</code> reads better than an arrow function.</p>
-<li><strong><code>Uri\Rfc3986\UriBuilder</code></strong> — when the framework generates URLs, so assembly</li>
-<p>is not string concatenation.</p>
+<li><strong><code>SortDirection</code></strong> — the moment <code>wispr/database</code> lands. <code>orderBy(&apos;starts_at&apos;, SortDirection::Descending)</code> instead of a string or a boolean, and a shape other libraries can accept without adapter code.</li>
+<li><strong><code>Time\Duration</code></strong> — for the session lock TTL and the scheduler. A duration with nanosecond precision and no calendar units is exactly right for a timeout; <code>DateInterval</code> is not.</li>
+<li><strong>Partial function application</strong> — for callbacks passed to <code>array_filter</code> and <code>array_map</code> in the compiler, where a <code>?</code> reads better than an arrow function.</li>
+<li><strong><code>Uri\Rfc3986\UriBuilder</code></strong> — when the framework generates URLs, so assembly is not string concatenation.</li>
 <li><strong><code>#[\Override]</code> on constants</strong> — for package interfaces that pin constants.</li>
-<li><strong>JSON error locations</strong> — the MCP server reports a parse error; pointing at the</li>
-<p>offset is one line better.</p>
+<li><strong>JSON error locations</strong> — the MCP server reports a parse error; pointing at the offset is one line better.</li>
 </ul>
-<h2>What does not apply here</h2>
+<h2 id="what-does-not-apply-here">What does not apply here <a class="anchor" href="#what-does-not-apply-here" aria-label="Link to this section">#</a></h2>
 <p>The polling API, TLS session resumption and 0-RTT, post-quantum sodium, the Intl range formatter, <code>pack()</code> endianness modifiers, <code>ZipArchive::openString()</code>, SNMP and SOAP additions. A secure-by-default HTTP kernel has no use for them, and claiming otherwise would be cargo cult. When a package needs one — an event loop, say — it depends on it there, not here.</p>
-<h2>The rule</h2>
+<h2 id="the-rule">The rule <a class="anchor" href="#the-rule" aria-label="Link to this section">#</a></h2>
 <p>A new PHP feature is adopted with a test and a line of documentation in the same commit, like any other capability. &quot;Because it is new&quot; is not a reason, and neither is a feature list.</p>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>

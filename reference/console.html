@@ -14,8 +14,8 @@
 <nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
-<h1>Console</h1>
-<h2>The framework commands</h2>
+<h1 id="console">Console <a class="anchor" href="#console" aria-label="Link to this section">#</a></h1>
+<h2 id="the-framework-commands">The framework commands <a class="anchor" href="#the-framework-commands" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><code>wispr map [--check]</code> — compile the attributes into <code>app.map.php</code></li>
 <li><code>wispr describe [--json]</code> — the whole surface of the app, routes and commands</li>
@@ -23,7 +23,7 @@
 <li><code>wispr serve [addr]</code> — start the development server</li>
 </ul>
 <p>Everything else is a command the map discovered. There is no <code>list</code>, no completion, no third command runner: the CLI you have is the CLI your code declares.</p>
-<h2>Writing one</h2>
+<h2 id="writing-one">Writing one <a class="anchor" href="#writing-one" aria-label="Link to this section">#</a></h2>
 <pre><code>final class BookingReminder implements Command
 {
     #[ConsoleCommand(name: &apos;booking:remind&apos;, description: &apos;Queue the reminders&apos;)]
@@ -36,7 +36,7 @@
     }
 }</code></pre>
 <p>Then <code>wispr map</code>, and <code>wispr booking:remind --days 3</code> works. The <code>int</code> return is the exit code: 0 for success, anything else for a failure a script can see.</p>
-<h2>Arguments</h2>
+<h2 id="arguments">Arguments <a class="anchor" href="#arguments" aria-label="Link to this section">#</a></h2>
 <p><code>Args</code> is parsed once and handed to the command:</p>
 <ul>
 <li><code>--name=value</code> and <code>--name value</code> both set an option</li>
@@ -44,9 +44,9 @@
 <li>bare tokens are positional, <code>argument(0)</code> reads them</li>
 <li><code>--</code> stops option parsing, so a value starting with a dash still arrives</li>
 </ul>
-<h2>Output, not echo</h2>
+<h2 id="output-not-echo">Output, not echo <a class="anchor" href="#output-not-echo" aria-label="Link to this section">#</a></h2>
 <p><code>output-&gt;line()</code> writes to stdout, <code>output-&gt;error()</code> to stderr. A command that writes to its <code>Output</code> is testable without capturing the process streams, which is why the demo command has a test and not a manual check.</p>
-<h2>A command without arguments</h2>
+<h2 id="a-command-without-arguments">A command without arguments <a class="anchor" href="#a-command-without-arguments" aria-label="Link to this section">#</a></h2>
 <p>If the method takes nothing, the attribute is enough: the kernel calls it as is. <code>Command</code> is the contract you take when you want input, output, or an exit code.</p>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>
