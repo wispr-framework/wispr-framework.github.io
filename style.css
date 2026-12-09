@@ -129,15 +129,18 @@ li { margin: .25rem 0; }
 footer { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: .8rem; }
 
 /* Tables: a reference page is mostly comparisons, so they have to be readable
-   rather than merely present. Scroll horizontally instead of breaking the grid
-   on a narrow screen. */
+   rather than merely present. The wrapper scrolls sideways on a narrow screen
+   instead of the table losing its layout — a table set to display:block stops
+   honouring border-collapse, which is how it looked before this wrapper. */
+.table-wrap {
+  overflow-x: auto;
+  margin: 1.25rem 0;
+}
+
 main table {
   width: 100%;
   border-collapse: collapse;
-  margin: 1.25rem 0;
   font-size: .92rem;
-  display: block;
-  overflow-x: auto;
 }
 
 main thead th {
