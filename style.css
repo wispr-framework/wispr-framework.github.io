@@ -128,6 +128,37 @@ li { margin: .25rem 0; }
 
 footer { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: .8rem; }
 
+/* Tables: a reference page is mostly comparisons, so they have to be readable
+   rather than merely present. Scroll horizontally instead of breaking the grid
+   on a narrow screen. */
+main table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: .92rem;
+  display: block;
+  overflow-x: auto;
+}
+
+main thead th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--fg);
+  border-bottom: 2px solid var(--line);
+  padding: .5rem .75rem;
+}
+
+main tbody td {
+  border-bottom: 1px solid var(--line);
+  padding: .5rem .75rem;
+  vertical-align: top;
+}
+
+main tbody tr:last-child td { border-bottom: none; }
+
+main .align-center { text-align: center; }
+main .align-right { text-align: right; }
+
 @media (max-width: 60rem) {
   body { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   header { position: static; }
