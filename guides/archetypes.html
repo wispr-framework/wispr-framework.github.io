@@ -3,46 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Archetypes - Wispr</title>
-<meta name="description" content="Three application shapes to copy, and how to choose one.">
+<meta name="description" content="Three installable application shapes, and how to choose one.">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header>
 <a class="brand" href="/">Wispr</a>
 <div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
-<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/queue.html">Queue</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
 <h1 id="archetypes">Archetypes <a class="anchor" href="#archetypes" aria-label="Link to this section">#</a></h1>
-<p>An archetype is a complete application folder under <code>apps/</code> that you copy to start a project. It is not a generator: there is no <code>wispr new</code> scaffolding a tree for you, no template variables, no hidden step. You copy the folder, change the name in <code>composer.json</code>, and edit files you can already read.</p>
-<p>That is deliberate. A folder you can open in an editor is the documentation; a generator is a second implementation that drifts from it.</p>
+<p>An archetype is a complete application, published as a Composer project. Start one with <code>wispr new</code>, a guarded shorthand for <code>composer create-project</code>:</p>
+<pre><code>wispr new blog ../my-blog</code></pre>
+<p>The archetypes are the folders under <code>apps/</code> in this repository, published as packages with the same contents. There is no generator and no template variable: what Composer downloads is what you can read here.</p>
 <h2 id="the-three-archetypes">The three archetypes <a class="anchor" href="#the-three-archetypes" aria-label="Link to this section">#</a></h2>
-<div class="table-wrap"><table><thead><tr><th>Folder</th><th>Shape</th><th>What it demonstrates</th></tr></thead><tbody><tr><td><code>apps/reference/</code></td><td>HTML pages, one feature folder</td><td>The blank/default app: a route, a Latte template, a form with session and CSRF. Start here for a site.</td></tr><tr><td><code>apps/api/</code></td><td>JSON only, stateless</td><td>A JSON API with no session and no CSRF: health probe, a collection, validation, 201 and 422 responses.</td></tr><tr><td><code>apps/blog/</code></td><td>HTML pages + SQLite</td><td>A small publishing app on <code>wispr/database</code>: migrations, a repository, escaped HTML, a 404 domain error.</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Archetype</th><th>Package</th><th>Shape</th><th>What it demonstrates</th></tr></thead><tbody><tr><td><code>blank</code></td><td><code>wispr/app</code></td><td>HTML pages, one feature folder</td><td>The blank/default app (<code>apps/reference/</code>): a route, a Latte template, a form with session and CSRF. Start here for a site.</td></tr><tr><td><code>api</code></td><td><code>wispr/api</code></td><td>JSON only, stateless</td><td>A JSON API with no session and no CSRF: health probe, a collection, validation, 201 and 422 responses.</td></tr><tr><td><code>blog</code></td><td><code>wispr/blog</code></td><td>HTML pages + SQLite</td><td>A small publishing app on <code>wispr/database</code>: migrations, a repository, escaped HTML, a 404 domain error.</td></tr></tbody></table></div>
 <p><code>apps/example/</code> is not an archetype. It is the Booking demo, the suite the kernel is tested against; copy it only to see a larger application.</p>
+<h2 id="installing-one">Installing one <a class="anchor" href="#installing-one" aria-label="Link to this section">#</a></h2>
+<p>Each archetype has two equivalent commands: <code>wispr new</code>, and the Composer call it wraps. Both create a project in a directory that must not exist yet, or must be empty.</p>
+<p><strong>Blank — a site with pages, a session and a form.</strong></p>
+<pre><code>wispr new blank my-app
+composer create-project wispr/app my-app --stability=alpha</code></pre>
+<p><strong>API — a stateless JSON API, no session and no CSRF.</strong></p>
+<pre><code>wispr new api my-api
+composer create-project wispr/api my-api --stability=alpha</code></pre>
+<p><strong>Blog — pages over SQLite, migrations included.</strong></p>
+<pre><code>wispr new blog my-blog
+composer create-project wispr/blog my-blog --stability=alpha</code></pre>
+<p><code>--stability=alpha</code> lasts as long as there is no stable release: the archetypes are pre-releases, and Composer refuses one by default. <code>wispr new</code> passes it for you. Each project&apos;s <code>post-create-project-cmd</code> runs <code>bin/wispr map</code>, and the blog also runs <code>bin/wispr db:migrate</code>, so the map and the database exist before the first request.</p>
+<p><code>wispr new</code> refuses a missing argument, an unknown archetype, a directory that already holds files, and any path that resolves outside the working directory. A typo cannot quietly produce a blank project.</p>
 <h2 id="which-one-to-choose">Which one to choose <a class="anchor" href="#which-one-to-choose" aria-label="Link to this section">#</a></h2>
 <ul>
-<li><strong>Reference</strong> when the app serves pages to people, needs a session, or has a form. It carries the full front controller: static files, session, CSRF, boot, send.</li>
+<li><strong>Blank</strong> when the app serves pages to people, needs a session, or has a form. It carries the full front controller: static files, session, CSRF, boot, send.</li>
 <li><strong>API</strong> when the only client is a program. There is no session to load and no CSRF token to verify, so the front controller stays three steps: boot, handle, send. Add persistence yourself; the skeleton keeps nothing between requests.</li>
 <li><strong>Blog</strong> when you need storage and want the whole path shown once: a migration that creates a table, a seed, a repository that maps rows to a domain shape, a console command that runs the migrator, and a controller that reads through the repository. Replace <code>Blog</code> with your feature.</li>
 </ul>
 <p>If you need pages <em>and</em> a database, start from the blog and add the reference app&apos;s session and CSRF to its front controller.</p>
-<h2 id="copying-one">Copying one <a class="anchor" href="#copying-one" aria-label="Link to this section">#</a></h2>
-<p>From the repository root:</p>
-<pre><code>cp -r apps/api ../my-api
-cd ../my-api</code></pre>
-<p>Then:</p>
-<p>1. Change <code>&quot;name&quot;</code> in <code>composer.json</code> (for example <code>acme/my-api</code>). 2. Run <code>composer install</code> once the packages are published. Inside this repository the apps boot from <code>src/</code> and <code>packages/</code> directly, with no install step. 3. Run <code>php bin/wispr map</code> after adding or changing an attribute, and commit <code>app.map.php</code>. Development boots discover sources; production reads the map.</p>
-<p>Each archetype&apos;s README says what it demonstrates and how to run it:</p>
+<h2 id="running-one-from-the-workshop">Running one from the workshop <a class="anchor" href="#running-one-from-the-workshop" aria-label="Link to this section">#</a></h2>
+<p>Inside this repository the apps boot from <code>src/</code> and <code>packages/</code> directly, with no install step. Each README says what its archetype demonstrates:</p>
 <pre><code>php8.6 apps/api/bin/wispr map
 php8.6 apps/api/bin/wispr serve 127.0.0.1:8081
 
 php8.6 apps/blog/bin/wispr map
 php8.6 apps/blog/bin/wispr db:migrate
 php8.6 apps/blog/bin/wispr serve 127.0.0.1:8082</code></pre>
+<p>Copying a folder still works, and is how these packages are cut: <code>cp -r apps/api ../my-api</code>, then change <code>&quot;name&quot;</code> in <code>composer.json</code> and run <code>composer install</code>. <code>boot.php</code> finds the kernel beside the repository or in <code>vendor/wispr/core/</code>, so the copy needs no edit either way.</p>
 <h2 id="what-they-share">What they share <a class="anchor" href="#what-they-share" aria-label="Link to this section">#</a></h2>
 <p>All three have the same skeleton: <code>boot.php</code> with its two lists (<code>autoload</code> and <code>scan</code>), <code>autoload.php</code>, <code>public/index.php</code>, <code>bin/wispr</code>, <code>app.map.php</code>, a README and the repository&apos;s MIT LICENSE. <code>boot.php</code> finds the kernel at <code>../../src/</code> in the workshop and at <code>vendor/wispr/core/src/</code> once installed; the blog does the same for <code>vendor/wispr/database/src/</code>.</p>
-<p>Nothing in an archetype is privileged. The kernel has no application base class, no config file and no service provider list, so copying a folder is the whole ceremony.</p>
+<p>Nothing in an archetype is privileged. The kernel has no application base class, no config file and no service provider list, so choosing a shape is the whole ceremony.</p>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>
 <footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>

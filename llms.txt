@@ -5,9 +5,9 @@
 ## Docs
 - [Wispr](https://wispr-framework.github.io/index.md): Small kernel, explicit map, no magic at boot. A PHP 8.6 framework.
 - [First route](https://wispr-framework.github.io/tutorials/first-route.md): A route, a dependency, and a typed parameter, in five minutes.
-- [Install](https://wispr-framework.github.io/tutorials/install.md): Two working paths today, and the one command that replaces them both.
+- [Install](https://wispr-framework.github.io/tutorials/install.md): Two working paths today, and the commands behind them.
 - [App structure](https://wispr-framework.github.io/guides/app-structure.md): One folder per feature, and the five steps of the front controller.
-- [Archetypes](https://wispr-framework.github.io/guides/archetypes.md): Three application shapes to copy, and how to choose one.
+- [Archetypes](https://wispr-framework.github.io/guides/archetypes.md): Three installable application shapes, and how to choose one.
 - [Views](https://wispr-framework.github.io/guides/views.md): The kernel ships no template engine. Here is what our apps use, and how to use another.
 - [Why a compiled map](https://wispr-framework.github.io/explanation/why-a-map.md): What the map buys you, and what it costs.
 - [Authentication](https://wispr-framework.github.io/reference/authentication.md): Sessions, Argon2id, and the two-factor flow.
@@ -17,6 +17,7 @@
 - [Mail](https://wispr-framework.github.io/reference/mail.md): A mail port — the log transport in development, Symfony Mailer when you need real SMTP.
 - [MCP](https://wispr-framework.github.io/reference/mcp.md): Let any agent read the map instead of guessing.
 - [PHP 8.6](https://wispr-framework.github.io/reference/php-86.md): What the kernel uses, what it will use, and what it deliberately ignores.
+- [Queue](https://wispr-framework.github.io/reference/queue.md): A small PDO-backed job queue: store a job, pull it, run it, retry on failure.
 - [Session and CSRF](https://wispr-framework.github.io/reference/session-and-csrf.md): Lazy sessions, hardened cookies, and when a token is required.
 - [Testing](https://wispr-framework.github.io/reference/testing.md): An in-process HTTP client that boots a real Wispr application and keeps its session.
 - [Validation](https://wispr-framework.github.io/reference/validation.md): Rules, messages, and why an unknown rule is an error.

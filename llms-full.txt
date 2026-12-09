@@ -127,14 +127,14 @@ If the handler throws, the response carries an error code and a fix:
 
 ---
 title: Install
-description: Two working paths today, and the one command that replaces them both.
+description: Two working paths today, and the commands behind them.
 ---
 
 # Install
 
-Wispr is pre-alpha. There is no `composer create-project` to run yet, because
-nothing is published on Packagist. This page is honest about what works now, and
-what will replace it.
+Wispr is pre-alpha and published as an alpha, so every Composer command carries
+`--stability=alpha`; `wispr new` passes it for you. Nothing here is a mock-up:
+both paths below work against Packagist today.
 
 PHP 8.6 is required. Every `boot.php` refuses an older binary before anything
 else loads, so a wrong version fails with a sentence rather than a parse error.
@@ -164,37 +164,39 @@ client sends `Accept: application/json`.
 ## Path 2 — start your own application
 
 ```bash
-composer create-project wispr/app my-app --stability=alpha
+wispr new blank my-app     # blank, api or blog
 cd my-app
 php bin/wispr serve
 ```
 
+`wispr new` is a guard, not a second installer: it checks the archetype name,
+refuses a missing argument, a non-empty directory and any path outside the
+working directory, then runs Composer for you. The command it runs is the
+underlying one, and typing it yourself is exactly equivalent:
+
+```bash
+composer create-project wispr/app my-app --stability=alpha
+```
+
+Swap the package for another shape — `wispr/api` for a stateless JSON API,
+`wispr/blog` for pages over SQLite. The generated project requires `wispr/core`
+(and `wispr/database` for the blog), and its `post-create-project-cmd` compiles
+the map — and, for the blog, applies the migrations. Nothing else to wire.
+
 The `--stability=alpha` flag lasts as long as there is no stable release: the
-skeleton is a pre-release, and Composer refuses one by default.
+archetypes are pre-releases, and Composer refuses one by default.
 
-The generated project requires `wispr/core` and Latte, and its
-`post-create-project-cmd` compiles the map for you. Nothing else to wire.
-
-Without Packagist access — or to see what the skeleton is before installing it —
-`apps/reference/` in this repository is the same folder, and copying it needs no
-edit: its `boot.php` finds the kernel beside the repository or in
+Without Packagist access — or to see what an archetype is before installing it —
+the folders under `apps/` in this repository are the same packages, and copying
+one needs no edit: its `boot.php` finds the kernel beside the repository or in
 `vendor/wispr/core/`.
-
-## What replaces both
-
-`composer create-project wispr/app my-app`, once `0.1.0-alpha` is published. It
-will do exactly what path 2 describes, without the copying. The steps that have
-to happen before that — the Packagist account, the vendor name, the split
-repositories — are written in `PUBLISHING.md` in the repository, not in this
-page.
 
 ## What does not exist yet
 
 - `wispr/mail`, `wispr/queue`, `wispr/storage`, `wispr/scheduler`.
-- An installer binary. `composer create-project` covers it until there is a
-  reason for more.
-- Archetypes beyond `reference`: `api`, `blog` (waiting on nothing now that
-  `wispr/database` exists), `docs`.
+- A `docs` archetype. The three shapes are `blank`, `api` and `blog`.
+- A separate installer binary. `wispr new` is three lines of argument checking
+  in front of `composer create-project`, and that is the whole installer.
 
 
 ---
@@ -296,33 +298,73 @@ no configuration file to learn.
 
 ---
 title: Archetypes
-description: Three application shapes to copy, and how to choose one.
+description: Three installable application shapes, and how to choose one.
 ---
 
 # Archetypes
 
-An archetype is a complete application folder under `apps/` that you copy to
-start a project. It is not a generator: there is no `wispr new` scaffolding a
-tree for you, no template variables, no hidden step. You copy the folder, change
-the name in `composer.json`, and edit files you can already read.
+An archetype is a complete application, published as a Composer project. Start
+one with `wispr new`, a guarded shorthand for `composer create-project`:
 
-That is deliberate. A folder you can open in an editor is the documentation; a
-generator is a second implementation that drifts from it.
+```bash
+wispr new blog ../my-blog
+```
+
+The archetypes are the folders under `apps/` in this repository, published as
+packages with the same contents. There is no generator and no template variable:
+what Composer downloads is what you can read here.
 
 ## The three archetypes
 
-| Folder | Shape | What it demonstrates |
-| --- | --- | --- |
-| `apps/reference/` | HTML pages, one feature folder | The blank/default app: a route, a Latte template, a form with session and CSRF. Start here for a site. |
-| `apps/api/` | JSON only, stateless | A JSON API with no session and no CSRF: health probe, a collection, validation, 201 and 422 responses. |
-| `apps/blog/` | HTML pages + SQLite | A small publishing app on `wispr/database`: migrations, a repository, escaped HTML, a 404 domain error. |
+| Archetype | Package | Shape | What it demonstrates |
+| --- | --- | --- | --- |
+| `blank` | `wispr/app` | HTML pages, one feature folder | The blank/default app (`apps/reference/`): a route, a Latte template, a form with session and CSRF. Start here for a site. |
+| `api` | `wispr/api` | JSON only, stateless | A JSON API with no session and no CSRF: health probe, a collection, validation, 201 and 422 responses. |
+| `blog` | `wispr/blog` | HTML pages + SQLite | A small publishing app on `wispr/database`: migrations, a repository, escaped HTML, a 404 domain error. |
 
 `apps/example/` is not an archetype. It is the Booking demo, the suite the
 kernel is tested against; copy it only to see a larger application.
 
+## Installing one
+
+Each archetype has two equivalent commands: `wispr new`, and the Composer call
+it wraps. Both create a project in a directory that must not exist yet, or must
+be empty.
+
+**Blank — a site with pages, a session and a form.**
+
+```bash
+wispr new blank my-app
+composer create-project wispr/app my-app --stability=alpha
+```
+
+**API — a stateless JSON API, no session and no CSRF.**
+
+```bash
+wispr new api my-api
+composer create-project wispr/api my-api --stability=alpha
+```
+
+**Blog — pages over SQLite, migrations included.**
+
+```bash
+wispr new blog my-blog
+composer create-project wispr/blog my-blog --stability=alpha
+```
+
+`--stability=alpha` lasts as long as there is no stable release: the archetypes
+are pre-releases, and Composer refuses one by default. `wispr new` passes it for
+you. Each project's `post-create-project-cmd` runs `bin/wispr map`, and the blog
+also runs `bin/wispr db:migrate`, so the map and the database exist before the
+first request.
+
+`wispr new` refuses a missing argument, an unknown archetype, a directory that
+already holds files, and any path that resolves outside the working directory.
+A typo cannot quietly produce a blank project.
+
 ## Which one to choose
 
-- **Reference** when the app serves pages to people, needs a session, or has a
+- **Blank** when the app serves pages to people, needs a session, or has a
   form. It carries the full front controller: static files, session, CSRF,
   boot, send.
 - **API** when the only client is a program. There is no session to load and no
@@ -336,25 +378,10 @@ kernel is tested against; copy it only to see a larger application.
 If you need pages *and* a database, start from the blog and add the reference
 app's session and CSRF to its front controller.
 
-## Copying one
+## Running one from the workshop
 
-From the repository root:
-
-```bash
-cp -r apps/api ../my-api
-cd ../my-api
-```
-
-Then:
-
-1. Change `"name"` in `composer.json` (for example `acme/my-api`).
-2. Run `composer install` once the packages are published. Inside this
-   repository the apps boot from `src/` and `packages/` directly, with no
-   install step.
-3. Run `php bin/wispr map` after adding or changing an attribute, and commit
-   `app.map.php`. Development boots discover sources; production reads the map.
-
-Each archetype's README says what it demonstrates and how to run it:
+Inside this repository the apps boot from `src/` and `packages/` directly, with
+no install step. Each README says what its archetype demonstrates:
 
 ```bash
 php8.6 apps/api/bin/wispr map
@@ -365,6 +392,11 @@ php8.6 apps/blog/bin/wispr db:migrate
 php8.6 apps/blog/bin/wispr serve 127.0.0.1:8082
 ```
 
+Copying a folder still works, and is how these packages are cut: `cp -r
+apps/api ../my-api`, then change `"name"` in `composer.json` and run
+`composer install`. `boot.php` finds the kernel beside the repository or in
+`vendor/wispr/core/`, so the copy needs no edit either way.
+
 ## What they share
 
 All three have the same skeleton: `boot.php` with its two lists (`autoload` and
@@ -374,7 +406,7 @@ README and the repository's MIT LICENSE. `boot.php` finds the kernel at
 the blog does the same for `vendor/wispr/database/src/`.
 
 Nothing in an archetype is privileged. The kernel has no application base
-class, no config file and no service provider list, so copying a folder is the
+class, no config file and no service provider list, so choosing a shape is the
 whole ceremony.
 
 
@@ -1420,6 +1452,344 @@ say — it depends on it there, not here.
 A new PHP feature is adopted with a test and a line of documentation in the same
 commit, like any other capability. "Because it is new" is not a reason, and
 neither is a feature list.
+
+
+---
+
+# Queue
+
+---
+title: Queue
+description: A small PDO-backed job queue: store a job, pull it, run it, retry on failure.
+---
+
+# Queue
+
+`wispr/queue` is an optional package for work that must not happen inside the
+request that caused it: sending a welcome mail, rendering a thumbnail, calling a
+slow third party. One table, one worker, two storages.
+
+```php
+$storage->push('mail.welcome', ['to' => 'ada@example.com']);
+
+// later, from a console command or cron
+(new Worker($storage, $handlers))->work(25);
+```
+
+The PDO storage writes into a `jobs` table. The in-memory storage keeps the same
+jobs in a PHP array, for tests and for a single-request demo.
+
+## Why a queue
+
+A request has a budget measured in milliseconds. An SMTP server that takes
+eight seconds is not an error the user can do anything about, but it is eight
+seconds they wait for. A queue turns that wait into a row and returns.
+
+The other half is scheduling. A reminder that must go out tomorrow has nowhere
+to wait inside a request-scoped process: a queue row with `available_at` is
+where it waits, and a worker run by cron is what picks it up.
+
+```php
+$storage->push('mail.reminder', ['booking' => 1042], delaySeconds: 86400);
+```
+
+## A deliberate boundary: PDO, not `wispr/database`
+
+The queue talks to PDO directly. It does not require `wispr/database`, does not
+import its `Connection`, and does its own driver dispatch and DDL.
+
+That is the point. A worker is a long-running command that may run on a box
+where the application's database package is not installed; making the queue
+depend on it would make the dependency graph a web. `wispr/database` is still
+the natural way to build the rest of the app, and passing its `pdo()` into
+`PdoStorage` is supported — the queue just never asks for the package.
+
+## Install
+
+```bash
+composer require wispr/queue
+```
+
+The package has no runtime dependency beyond PHP and PDO. The matching PDO
+driver (`pdo_sqlite`, `pdo_mysql`, `pdo_pgsql`) must be enabled.
+
+## API
+
+### Job
+
+An immutable value, always produced by `reserve()`; `id()` is null only for a
+job an application constructed itself.
+
+```php
+$job->id();          // ?int
+$job->name();        // string
+$job->payload();     // array<string, mixed>
+$job->attempts();    // int, the attempt currently running, starting at 1
+$job->maxAttempts(); // int
+$job->queue();       // string
+```
+
+### Storage
+
+```php
+interface Storage
+{
+    public function push(
+        string $name,
+        array $payload,
+        int $delaySeconds = 0,
+        string $queue = 'default',
+        int $maxAttempts = 3,
+    ): string;
+
+    public function reserve(string $queue = 'default'): ?Job;
+    public function ack(Job $job): void;
+    public function fail(Job $job, string $reason): void;
+    public function release(Job $job, int $delaySeconds = 0): void;
+    public function size(string $queue = 'default'): int;
+    public function purge(string $queue = 'default'): int;
+}
+```
+
+| Method | What it does |
+|---|---|
+| `push()` | Stores a job and returns its id as a string; `delaySeconds` postpones availability, `queue` picks a lane, `maxAttempts` bounds retries |
+| `reserve()` | Claims the oldest available job, increments its attempt count, or returns null |
+| `ack()` | Deletes a finished job |
+| `fail()` | Marks a job permanently failed and records the reason |
+| `release()` | Puts a reserved job back, available after `delaySeconds` |
+| `size()` | Counts jobs a worker could reserve now: not reserved, not failed, delay elapsed |
+| `purge()` | Deletes every job in a queue, failed ones included, and returns the count |
+
+`queue` is just a string on the row. `mail`, `images` and `default` share one
+table and one schema; a worker selects the lane it drains:
+
+```php
+$worker->work(25, 'mails');
+```
+
+Job names are 1–190 characters. Queue names are 1–64 letters, digits, dots,
+dashes or underscores. A payload must be JSON-representable: scalars, null and
+arrays of those. A resource cannot be encoded and `push()` refuses it; an object
+is reduced to its public properties, so pass a plain array when the payload has
+to arrive unchanged.
+
+### PdoStorage
+
+```php
+$pdo = new PDO('sqlite:' . __DIR__ . '/storage/app.sqlite');
+$storage = new PdoStorage($pdo);           // table: 'jobs' by default
+$storage->migrate();                       // CREATE TABLE + index, safe to re-run
+```
+
+`migrate()` creates:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `id` | auto-increment integer | the job id |
+| `name` | text | the handler key |
+| `payload` | text | the JSON payload |
+| `queue` | text | the lane, `default` by default |
+| `attempts` | integer | reservations so far |
+| `max_attempts` | integer | the retry budget |
+| `available_at` | integer | Unix time before which the job is invisible |
+| `reserved_at` | integer, nullable | when a worker claimed it |
+| `failed_at` | integer, nullable | when it was given up on |
+| `last_error` | text, nullable | the handler's message, or the missing-handler reason |
+
+The table name is checked against `^[A-Za-z_][A-Za-z0-9_]*$` and quoted per
+driver. It is the only caller-supplied identifier in the package; every value is
+bound.
+
+### InMemoryStorage
+
+```php
+$storage = new InMemoryStorage();
+```
+
+Same contract, same behaviour, no database. Use it in a test or when a script
+must queue and drain work before the response. Nothing survives the process;
+that is what `PdoStorage` is for.
+
+### Worker
+
+```php
+$worker = new Worker($storage, $handlers, $onFailure);
+
+$ran = $worker->work(25);          // default queue
+$ran = $worker->work(25, 'mails'); // one lane
+```
+
+`$handlers` maps a job name to `callable(array $payload): void`. `work()` pulls
+and runs at most `$maxJobs` jobs, oldest first, and returns how many it pulled —
+a retry counts again. It has no clock and no loop of its own: a command calls it
+once, cron calls the command, the process exits.
+
+The failure rules:
+
+- A handler that throws does not stop the batch. The job is released for another
+  attempt while `attempts() < maxAttempts()`; the same call may pick it up again.
+- At `attempts() >= maxAttempts()` the job is marked failed with the exception
+  message, and the next row is tried.
+- A job name with no handler is failed immediately: a handler cannot appear
+  while the process is running, so retrying it would only burn the budget.
+- `$onFailure(new JobFailed($job, $reason))` is called once per abandoned job.
+  It is the only notification; a worker that returns 0 has nothing left to say.
+
+`JobFailed` exposes `$job` and `$reason`. `QueueError` carries a stable
+`errorCode` and a `fix` for the failures the package detects itself:
+
+| Code | Meaning |
+|---|---|
+| `E_QUEUE_TABLE` | the table name is not a plain SQL identifier |
+| `E_QUEUE_DRIVER` | the PDO handle is not sqlite, mysql or pgsql |
+| `E_QUEUE_PAYLOAD` | the payload is not JSON-representable |
+| `E_QUEUE_ARGUMENT` | a name, queue, delay or attempt count broke its rule |
+| `E_QUEUE_ROW` | a row disappeared between the claim and the read |
+
+## A complete example
+
+Two pieces: the command that drains the queue, and the handler it runs.
+
+`app/Queue/WorkQueue.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Queue;
+
+use PDO;
+use Wispr\Console\Args;
+use Wispr\Console\Command;
+use Wispr\Console\Output;
+use Wispr\Mail\MailerFactory;
+use Wispr\Mail\Message;
+use Wispr\Map\ConsoleCommand;
+use Wispr\Queue\JobFailed;
+use Wispr\Queue\Storage\PdoStorage;
+use Wispr\Queue\Worker;
+
+final class WorkQueue implements Command
+{
+    #[ConsoleCommand(name: 'queue:work', description: 'Run queued jobs')]
+    public function run(Args $args, Output $output): int
+    {
+        $pdo = new PDO('sqlite:' . __DIR__ . '/../../storage/app.sqlite');
+        $storage = new PdoStorage($pdo);
+        $storage->migrate();
+
+        $worker = new Worker(
+            $storage,
+            [
+                'mail.welcome' => static function (array $payload): void {
+                    MailerFactory::log(__DIR__ . '/../../storage/logs/mail.log')->send(
+                        (new Message())
+                            ->to((string) $payload['to'])
+                            ->from('bookings@example.com', 'Bookings')
+                            ->subject('Your booking')
+                            ->text('Two seats on 10 December.'),
+                    );
+                },
+            ],
+            static function (JobFailed $failed) use ($output): void {
+                $output->error(sprintf('job %s failed: %s', $failed->job->name(), $failed->reason));
+            },
+        );
+
+        $ran = $worker->work((int) ($args->option('max') ?? '25'));
+        $output->line("{$ran} job(s) run");
+
+        return 0;
+    }
+}
+```
+
+The request that creates the account pushes the job instead of sending the mail:
+
+```php
+$storage = new PdoStorage(new PDO('sqlite:' . __DIR__ . '/../storage/app.sqlite'));
+$storage->push('mail.welcome', ['to' => $user->email], 0, 'default');
+```
+
+Then `wispr queue:work --max=50` drains a batch. In production cron owns the
+clock:
+
+```cron
+* * * * * cd /srv/app && php bin/wispr queue:work --max=50 >> storage/logs/queue.log 2>&1
+```
+
+Push and worker can also live in one script when the work is small and the
+response can wait a few milliseconds:
+
+```php
+$storage = new InMemoryStorage();
+$storage->push('thumbnail', ['path' => '/tmp/upload-1042.jpg']);
+
+$worker = new Worker($storage, [
+    'thumbnail' => static function (array $payload): void {
+        // ... resize, synchronously, before the response
+    },
+]);
+
+$worker->work();
+```
+
+## The concurrency guarantee
+
+Two workers must never run the same job at the same time. The storage makes that
+true per driver, not by luck:
+
+- **SQLite** — `reserve()` opens `BEGIN IMMEDIATE` before selecting a candidate.
+  That takes the database write lock, so two connections or two processes
+  serialize at the claim: the second one sees the row already reserved. The test
+  suite exercises this with two PDO handles on one file.
+- **MySQL 8.0+ / PostgreSQL 9.5+** — `reserve()` opens a transaction, selects
+  one candidate with `SELECT ... FOR UPDATE SKIP LOCKED`, and takes it with a
+  conditional `UPDATE ... WHERE id = ? AND reserved_at IS NULL` inside the same
+  transaction. A worker skips rows another worker has locked instead of
+  blocking on them. MySQL before 8.0 has no `SKIP LOCKED`; the storage targets
+  the current LTS.
+
+What that guarantee does **not** cover: a worker that dies after reserving and
+before calling `ack()` or `fail()`. Its row stays reserved forever, because
+`reserve()` never reclaims a reservation on a timer. Delivery is therefore
+**at-most-once after a crash**: no duplicate run, but no automatic second
+attempt either. The row is visible — `reserved_at` is set, `failed_at` is null —
+and an operator can requeue it deliberately:
+
+```sql
+UPDATE jobs SET reserved_at = NULL WHERE reserved_at IS NOT NULL AND failed_at IS NULL;
+```
+
+There is no visibility timeout and no heartbeat, because adding one changes the
+contract from "never two workers" to "sometimes two workers, and the handler
+must be idempotent". That trade belongs to an application that needs
+at-least-once, not to this package.
+
+`purge()` deletes reserved rows too. It is an operator tool, not a cleanup job:
+never run it while a worker is draining the same queue.
+
+## What it deliberately does not do
+
+- **No Redis, SQS or AMQP driver.** The interface is small enough for a package
+  to add one, but none ships here.
+- **No priorities.** Jobs run oldest first within a queue. Separate lanes are
+  the workaround, and they are explicit.
+- **No recurring jobs.** A cron entry that pushes a job is the scheduling story;
+  a queue is not a scheduler.
+- **No backoff.** A retry is released with delay 0 and may run in the same
+  `work()` call. `maxAttempts` bounds the number of tries, not the time between
+  them.
+- **No uniqueness or deduplication.** Pushing the same payload twice stores two
+  rows. A unique index or a check before `push()` is the application's call.
+- **No web dashboard, no command, no MCP tool.** The package is a library.
+  `queue:work` is five lines in the application, where its database and its
+  handlers already live.
+- **No transactional outbox.** Pushing a job and writing a row in the same
+  business transaction is possible only if both use the same PDO handle; the
+  package does not coordinate it. Enqueue after commit, or accept the gap.
 
 
 ---

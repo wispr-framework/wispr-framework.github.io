@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Install - Wispr</title>
-<meta name="description" content="Two working paths today, and the one command that replaces them both.">
+<meta name="description" content="Two working paths today, and the commands behind them.">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header>
 <a class="brand" href="/">Wispr</a>
 <div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
-<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/queue.html">Queue</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
 <h1 id="install">Install <a class="anchor" href="#install" aria-label="Link to this section">#</a></h1>
-<p>Wispr is pre-alpha. There is no <code>composer create-project</code> to run yet, because nothing is published on Packagist. This page is honest about what works now, and what will replace it.</p>
+<p>Wispr is pre-alpha and published as an alpha, so every Composer command carries <code>--stability=alpha</code>; <code>wispr new</code> passes it for you. Nothing here is a mock-up: both paths below work against Packagist today.</p>
 <p>PHP 8.6 is required. Every <code>boot.php</code> refuses an older binary before anything else loads, so a wrong version fails with a sentence rather than a parse error.</p>
 <h2 id="path-1-see-it-running">Path 1 — see it running <a class="anchor" href="#path-1-see-it-running" aria-label="Link to this section">#</a></h2>
 <pre><code>git clone https://github.com/happytodev/wispr.git
@@ -28,19 +29,19 @@ php apps/example/bin/wispr serve</code></pre>
 <p><code>wispr map</code> compiles <code>app.map.php</code> — the file that says what the application is. <code>db:migrate</code> applies the two demo migrations to a SQLite file in <code>var/</code>. <code>serve</code> starts PHP&apos;s built-in server on port 8000, with <code>APP_ENV=dev</code>, so the kernel discovers routes at boot instead of reading the map.</p>
 <p>Open <code>/bookings</code>: the page is Latte, and the same route answers JSON when the client sends <code>Accept: application/json</code>.</p>
 <h2 id="path-2-start-your-own-application">Path 2 — start your own application <a class="anchor" href="#path-2-start-your-own-application" aria-label="Link to this section">#</a></h2>
-<pre><code>composer create-project wispr/app my-app --stability=alpha
+<pre><code>wispr new blank my-app     # blank, api or blog
 cd my-app
 php bin/wispr serve</code></pre>
-<p>The <code>--stability=alpha</code> flag lasts as long as there is no stable release: the skeleton is a pre-release, and Composer refuses one by default.</p>
-<p>The generated project requires <code>wispr/core</code> and Latte, and its <code>post-create-project-cmd</code> compiles the map for you. Nothing else to wire.</p>
-<p>Without Packagist access — or to see what the skeleton is before installing it — <code>apps/reference/</code> in this repository is the same folder, and copying it needs no edit: its <code>boot.php</code> finds the kernel beside the repository or in <code>vendor/wispr/core/</code>.</p>
-<h2 id="what-replaces-both">What replaces both <a class="anchor" href="#what-replaces-both" aria-label="Link to this section">#</a></h2>
-<p><code>composer create-project wispr/app my-app</code>, once <code>0.1.0-alpha</code> is published. It will do exactly what path 2 describes, without the copying. The steps that have to happen before that — the Packagist account, the vendor name, the split repositories — are written in <code>PUBLISHING.md</code> in the repository, not in this page.</p>
+<p><code>wispr new</code> is a guard, not a second installer: it checks the archetype name, refuses a missing argument, a non-empty directory and any path outside the working directory, then runs Composer for you. The command it runs is the underlying one, and typing it yourself is exactly equivalent:</p>
+<pre><code>composer create-project wispr/app my-app --stability=alpha</code></pre>
+<p>Swap the package for another shape — <code>wispr/api</code> for a stateless JSON API, <code>wispr/blog</code> for pages over SQLite. The generated project requires <code>wispr/core</code> (and <code>wispr/database</code> for the blog), and its <code>post-create-project-cmd</code> compiles the map — and, for the blog, applies the migrations. Nothing else to wire.</p>
+<p>The <code>--stability=alpha</code> flag lasts as long as there is no stable release: the archetypes are pre-releases, and Composer refuses one by default.</p>
+<p>Without Packagist access — or to see what an archetype is before installing it — the folders under <code>apps/</code> in this repository are the same packages, and copying one needs no edit: its <code>boot.php</code> finds the kernel beside the repository or in <code>vendor/wispr/core/</code>.</p>
 <h2 id="what-does-not-exist-yet">What does not exist yet <a class="anchor" href="#what-does-not-exist-yet" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><code>wispr/mail</code>, <code>wispr/queue</code>, <code>wispr/storage</code>, <code>wispr/scheduler</code>.</li>
-<li>An installer binary. <code>composer create-project</code> covers it until there is a reason for more.</li>
-<li>Archetypes beyond <code>reference</code>: <code>api</code>, <code>blog</code> (waiting on nothing now that <code>wispr/database</code> exists), <code>docs</code>.</li>
+<li>A <code>docs</code> archetype. The three shapes are <code>blank</code>, <code>api</code> and <code>blog</code>.</li>
+<li>A separate installer binary. <code>wispr new</code> is three lines of argument checking in front of <code>composer create-project</code>, and that is the whole installer.</li>
 </ul>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>
