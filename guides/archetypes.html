@@ -26,7 +26,7 @@
 <li><strong>API</strong> when the only client is a program. There is no session to load and no CSRF token to verify, so the front controller stays three steps: boot, handle, send. Add persistence yourself; the skeleton keeps nothing between requests.</li>
 <li><strong>Blog</strong> when you need storage and want the whole path shown once: a migration that creates a table, a seed, a repository that maps rows to a domain shape, a console command that runs the migrator, and a controller that reads through the repository. Replace <code>Blog</code> with your feature.</li>
 </ul>
-<p>If you need pages *and* a database, start from the blog and add the reference app&apos;s session and CSRF to its front controller.</p>
+<p>If you need pages <em>and</em> a database, start from the blog and add the reference app&apos;s session and CSRF to its front controller.</p>
 <h2 id="copying-one">Copying one <a class="anchor" href="#copying-one" aria-label="Link to this section">#</a></h2>
 <p>From the repository root:</p>
 <pre><code>cp -r apps/api ../my-api
