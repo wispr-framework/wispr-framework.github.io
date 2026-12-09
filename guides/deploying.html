@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Guides/deploying - Wispr</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/queue.html">Queue</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1 id="deploying-a-wispr-application">Deploying a Wispr application <a class="anchor" href="#deploying-a-wispr-application" aria-label="Link to this section">#</a></h1>
+<p>The short version: run <code>wispr map --check</code> in the build, and make sure your front controller catches a boot failure. Everything else is ordinary PHP deployment.</p>
+<h2 id="the-map-is-a-build-artefact">The map is a build artefact <a class="anchor" href="#the-map-is-a-build-artefact" aria-label="Link to this section">#</a></h2>
+<p><code>app.map.php</code> is generated from the attributes in your code. It is committed, so a reviewer can read the diff of the routing in a pull request — but it is also a cache, and a cache that disagrees with the code is a bug waiting for a quiet moment.</p>
+<p>The build is where that disagreement is caught:</p>
+<pre><code>composer install --no-dev --optimize-autoloader
+php bin/wispr map --check     # exit 1 if the committed map no longer matches</code></pre>
+<p><code>--check</code> recompiles from your sources and compares the result with the file on disk. It does not modify anything, so it is safe in CI. Wire it as a step before the artefact is published; a red build is cheaper than a 404 in production.</p>
+<h2 id="booting-does-not-re-hash-the-sources">Booting does not re-hash the sources <a class="anchor" href="#booting-does-not-re-hash-the-sources" aria-label="Link to this section">#</a></h2>
+<p>By design, <code>Kernel::fromMap()</code> reads the map and starts. Verifying the fingerprint on every boot costs roughly 4 µs per source file — 772 µs for a 200-file application — and in the classic PHP lifecycle (PHP-FPM, <code>php -S</code>) that is paid on every request. Measured on the same code: 2 020 req/s with the check, 23 439 without.</p>
+<p>If you cannot run a build step, or you run a runtime that boots once per worker (FrankenPHP worker mode, RoadRunner), turn the check back on:</p>
+<pre><code>WISPR_VERIFY_MAP=1 php bin/wispr serve</code></pre>
+<p>or, per call:</p>
+<pre><code>$kernel = Kernel::fromMap($map, $root, $container, false, verify: true);</code></pre>
+<p>A stale map then refuses to boot with <code>E_MAP_STALE</code>, before the first request.</p>
+<h2 id="catch-the-boot-failure">Catch the boot failure <a class="anchor" href="#catch-the-boot-failure" aria-label="Link to this section">#</a></h2>
+<p>A boot failure happens outside the request cycle: PHP has already started sending the response in some SAPIs, so an uncaught exception becomes a fatal error page with a <strong>200</strong> status — the worst of both worlds. Every front controller must close that hole:</p>
+<pre><code>$root = dirname(__DIR__);
+
+try {
+    $kernel = Kernel::fromMap(require $root . &apos;/app.map.php&apos;, $root);
+    $response = $kernel-&gt;handle(Request::fromGlobals());
+} catch (HttpError $e) {
+    $response = Kernel::renderError(Request::fromGlobals(), $e, false);
+}
+
+$response-&gt;send();</code></pre>
+<p>The <code>api</code> and <code>blog</code> archetypes already do this; the reference app adds the development branch on top.</p>
+<h2 id="what-the-map-guard-does-and-does-not-protect">What the map guard does and does not protect <a class="anchor" href="#what-the-map-guard-does-and-does-not-protect" aria-label="Link to this section">#</a></h2>
+<p>It catches one operator error: the sources changed, the map did not, so the application would serve routes that no longer exist and miss routes that do. Severity varies from a silent 404 to a route that was deliberately removed still answering.</p>
+<p>It is not a defence against someone who can write to your source tree. Such a person edits the code, or regenerates the map. Treat it as a correctness check, not as a security boundary.</p>
+<h2 id="checklist">Checklist <a class="anchor" href="#checklist" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>[ ] <code>php bin/wispr map --check</code> in the pipeline, before publishing</li>
+<li>[ ] <code>APP_ENV</code> unset or set to <code>prod</code> on the server — <code>dev</code> scans at boot</li>
+<li>[ ] the front controller catches <code>HttpError</code> around the boot</li>
+<li>[ ] <code>WISPR_VERIFY_MAP=1</code> if the deployment cannot run the check</li>
+<li>[ ] <code>var/</code> writable if the application uses sessions or files</li>
+</ul>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

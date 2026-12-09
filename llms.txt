@@ -8,6 +8,7 @@
 - [Install](https://wispr-framework.github.io/tutorials/install.md): Two working paths today, and the commands behind them.
 - [App structure](https://wispr-framework.github.io/guides/app-structure.md): One folder per feature, and the five steps of the front controller.
 - [Archetypes](https://wispr-framework.github.io/guides/archetypes.md): Three installable application shapes, and how to choose one.
+- [Guides/deploying](https://wispr-framework.github.io/guides/deploying.md): 
 - [Views](https://wispr-framework.github.io/guides/views.md): The kernel ships no template engine. Here is what our apps use, and how to use another.
 - [Why a compiled map](https://wispr-framework.github.io/explanation/why-a-map.md): What the map buys you, and what it costs.
 - [Authentication](https://wispr-framework.github.io/reference/authentication.md): Sessions, Argon2id, and the two-factor flow.

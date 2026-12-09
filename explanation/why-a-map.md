@@ -25,14 +25,31 @@ Development never reads the file. With `APP_ENV=dev` the kernel scans the
 sources at boot and builds the table in memory, so a route added in the editor
 is live on the next boot. No command, no watcher, nothing to remember.
 
-Production boots from `app.map.php` and verifies a fingerprint of the sources
-before the first request. If the map no longer describes the code, the process
-refuses to start with `E_MAP_STALE` instead of serving a 404 nobody expected.
-The fingerprint hashes contents, never timestamps: a deploy that rewrites mtimes
-changes nothing.
+Production boots from `app.map.php` and does **not** re-hash the sources. A map
+that no longer describes the code is a deployment error, and the build is where
+it gets caught:
 
-`wispr map` is the publishing step. It writes the file, and `wispr map --check`
-fails in CI when it has drifted.
+```bash
+wispr map --check   # recompiles from the attributes and diffs; exit 1 on drift
+```
+
+Put that line in the pipeline and a stale map never reaches a server. It costs
+nothing at runtime — the alternative costs about 4 µs per source file on every
+request: 772 µs for a 200-file application, which measured as an eleven-fold drop
+in throughput on a one-core-per-worker server.
+
+If your deployment cannot run a build step, set `WISPR_VERIFY_MAP=1` and the
+kernel verifies the fingerprint at boot again, refusing a stale map with
+`E_MAP_STALE` before the first request. Do that on a runtime that boots once per
+worker, where the check is paid once — not per request.
+
+The fingerprint hashes contents, never timestamps: a deploy that rewrites mtimes
+changes nothing. What it detects is a fingerprint that disagrees with the code,
+which means someone changed the sources without rebuilding the map. It is not a
+defence against an attacker who can write to your source tree — such a person can
+regenerate the map.
+
+`wispr map` is the publishing step. It writes the file; `--check` only reports.
 
 ## boot.php says what is scanned
 
