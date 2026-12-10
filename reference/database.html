@@ -12,7 +12,7 @@
 <header>
 <a class="brand" href="/">Wispr</a>
 <div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
-<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/queue.html">Queue</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/admin.html">Admin</a><a href="/reference/auth.html">Auth</a><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/queue.html">Queue</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
 </header>
 <main>
 <h1 id="database">Database <a class="anchor" href="#database" aria-label="Link to this section">#</a></h1>
@@ -194,11 +194,33 @@ $db-&gt;table(&apos;events&apos;)-&gt;insert([
 <p><strong>Prefer <code>Uuid::v7()</code>.</strong> Its first 48 bits are a millisecond timestamp, so the values sort in creation order — which is what a primary-key index wants. <code>v4()</code> is random and stays available for identifiers that must not reveal when the row was written.</p>
 <p><strong>A ULID is the same trade, sharper</strong>: 26 Crockford base32 characters, no dashes, and the creation time readable by anyone who sees the value.</p>
 <p>Both are stored as text, not <code>binary(16)</code>: a query, a log line and a support request stay readable without a conversion, and 20 bytes per row is a price worth paying for that.</p>
+<h2 id="altering-a-table-that-already-has-rows">Altering a table that already has rows <a class="anchor" href="#altering-a-table-that-already-has-rows" aria-label="Link to this section">#</a></h2>
+<p>A migration that creates a table is easy. The one that runs against production is not, so the grammar is three operations and no more:</p>
+<pre><code>return [
+    &apos;up&apos; =&gt; static function (Connection $db): void {
+        $db-&gt;schema()-&gt;alter(&apos;users&apos;, static function (AlterTable $t): void {
+            $t-&gt;string(&apos;email&apos;, 190)-&gt;nullable();
+            $t-&gt;unique(&apos;email&apos;);
+            $t-&gt;drop(&apos;legacy_column&apos;);
+        });
+    },
+    &apos;down&apos; =&gt; static function (Connection $db): void {
+        $db-&gt;schema()-&gt;alter(&apos;users&apos;, static function (AlterTable $t): void {
+            $t-&gt;drop(&apos;email&apos;);
+        });
+    },
+];</code></pre>
+<p>Two mistakes are refused <strong>before</strong> any SQL is sent, because both are silent data loss on a live table:</p>
+<ul>
+<li>a <code>NOT NULL</code> column with no default — existing rows have no value for it, and MySQL would quietly invent <code>&apos;&apos;</code>;</li>
+<li>an alteration that changes nothing.</li>
+</ul>
+<p>A column added later is rendered by the same code as a column created with the table (<code>ColumnSql</code>), so a fresh install and a migrated database cannot end up with different types.</p>
 <h2 id="what-it-deliberately-does-not-do">What it deliberately does not do <a class="anchor" href="#what-it-deliberately-does-not-do" aria-label="Link to this section">#</a></h2>
 <ul>
 <li><strong>No ORM.</strong> No model classes, no ActiveRecord, no static <code>find()</code>, no lazy loading, no identity map, no change tracking. A repository is a class you write.</li>
 <li><strong>No relationships.</strong> No <code>hasMany</code>, no eager loading, no join helper. Load the second aggregate with a second query, or write the join in a repository.</li>
-<li><strong>No alter-table builder.</strong> Migrations create and drop tables in v1. A schema change is a new table and a backfill, written explicitly.</li>
+<li><strong>No rename, no type change, no constraint juggling.</strong> <code>alter()</code> adds a column, drops one, and adds an index — the three operations that mean the same thing on SQLite, MySQL and PostgreSQL. Everything else is driver-specific, and a builder that pretends otherwise produces migrations that work on one engine.</li>
 <li><strong>No <code>GROUP BY</code>, <code>HAVING</code>, <code>UNION</code>, subqueries or joins</strong> in the query builder. It covers row filters, ordering and pagination; the rest is a repository&apos;s job.</li>
 <li><strong>No table aliases or qualified names.</strong> <code>bookings.reference</code> is not a valid identifier in v1, because accepting it would widen the grammar the security rule has to protect.</li>
 <li><strong>No connection pooling, retries or read/write splitting.</strong> PDO opens a connection; the application decides its lifecycle.</li>

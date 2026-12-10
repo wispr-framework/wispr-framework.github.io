@@ -656,6 +656,205 @@ production boot that disagrees with it refuses to start.
 
 ---
 
+# Admin
+
+---
+title: Admin
+description: A small server-rendered panel — list, create, edit and delete rows you declare, with no JavaScript and no ORM.
+---
+
+# Admin
+
+`wispr/admin` is the beginning of a panel, and it is honest about being small: six
+routes, one table per screen, no relations, no file upload, no bulk actions.
+
+```bash
+composer require wispr/admin
+```
+
+## Nothing is discovered
+
+A Filament resource introspects the schema. This one is **declared**, like the
+map: five fields described, three shown, and the rest of the table unreachable
+from the browser.
+
+```php
+$panel = (new Panel($db))
+    ->add(new Resource(
+        name: 'gifts',
+        table: 'gifts',
+        label: 'Gifts',
+        fields: [
+            new Field('name', 'Name', 'text', ['required', 'max:200']),
+            new Field('price_cents', 'Price', 'money'),
+            new Field('event_id', 'Event id', 'int', ['required', 'int']),
+        ],
+        columns: ['name', 'price_cents', 'event_id'],
+    ))
+    ->allow(fn (Request $request): bool => $auth->check());
+```
+
+`offered_at` and `created_at` exist in the table and appear nowhere: a field that
+is not declared cannot be written, so a request cannot reach a column nobody
+described.
+
+## The routes
+
+| Route | |
+|---|---|
+| `GET /admin` | the resources this panel exposes |
+| `GET /admin/{resource}` | 50 rows, newest first |
+| `GET /admin/{resource}/new` | the form |
+| `POST /admin/{resource}` | creates, 303 on success, 422 on validation |
+| `GET /admin/{resource}/{id}` | the same form, filled |
+| `POST /admin/{resource}/{id}` | updates |
+| `POST /admin/{resource}/{id}/delete` | deletes |
+
+An unknown resource name is a **404**, never a table name taken from the URL.
+Field names come from the resource, so no browser input becomes an identifier.
+
+## The gate
+
+There is no default: **a panel with no gate refuses everyone.**
+
+```php
+$panel->allow(fn (Request $request): bool => $auth->check());
+```
+
+A signed-out visitor asking for `/admin` should be sent to the login form, not
+shown a 401 — the front controller can do that by turning the 401 into a
+redirect.
+
+## Two rules worth knowing
+
+- **CSRF is required on every POST**, even when the request carries no session
+  cookie. `Csrf::guard()` deliberately lets a cookieless request through, which is
+  right for a public form and wrong for a panel behind an account.
+- **Money is integer cents.** A `money` field accepts `89,50` or `89.50` and stores
+  `8950`; no float ever touches an amount.
+
+## What it does not do
+
+No relations, so an event id is a number typed into a field rather than a select.
+No pagination beyond the first 50 rows. No filters, no search, no bulk actions, no
+file upload, no audit log. It is a way to look at and fix rows, not a back-office.
+
+
+---
+
+# Auth
+
+---
+title: Auth
+description: Login, optional sign-up, password reset, magic links and social sign-in, on top of the kernel's primitives.
+---
+
+# Auth
+
+`wispr/auth` is the screens. The kernel already has the primitives —
+`Authenticator::attempt()`, Argon2id with a decoy hash, session regeneration,
+TOTP — and this package turns them into pages somebody can use.
+
+`wispr/oauth` adds GitHub and Google on top, and stays a separate package because
+providers change, cost credentials and are wanted by half the projects.
+
+## Install
+
+```bash
+composer require wispr/auth
+```
+
+The application implements two interfaces, because it owns its schema:
+
+```php
+final class UserAccounts implements Accounts
+{
+    public function findOneBy(string $column, string $value): ?Account;
+    public function findById(int|string $id): ?Account;
+    public function create(string $email, string $name, string $passwordHash): Account;
+    public function updatePassword(User $user, string $passwordHash): void;
+}
+```
+
+## What it switches on
+
+```php
+new AuthConfig(
+    signup: false,      // an open form on a public site is a spam funnel
+    magicLink: true,
+    reset: true,
+    afterLogin: '/',
+    sendMail: $mailer->send(...),
+);
+```
+
+`signup` and `reset` default to **off**: publishing a registration form is a
+decision, so it is written down rather than discovered.
+
+## Routes
+
+| Route | What it does |
+|---|---|
+| `GET /login` | form, plus the magic-link form when enabled |
+| `POST /login` | verifies, regenerates the session, 303 |
+| `POST /logout` | destroys the session |
+| `GET/POST /register` | only when `signup` is on; 404 otherwise |
+| `GET/POST /forgot` | sends a reset link |
+| `GET/POST /reset/{token}` | sets a new password, once |
+| `POST /magic` | sends a sign-in link |
+| `GET /magic/{token}` | signs in, once |
+
+## The rules that make it safe
+
+Each of these is a test, not a comment:
+
+- an unknown address and a wrong password produce **the same 422 and the same
+  sentence** — the form never says who is registered;
+- `/forgot` answers the same page either way;
+- a link is **consumed inside a conditional update**, so two parallel requests
+  cannot both win, and a replay answers 400;
+- tokens are stored **hashed**: a dump of the table is not a set of working links;
+- every timestamp is written in UTC and **read as UTC** — reading a 15-minute
+  expiry as local time made links expire 45 minutes before they were issued;
+- five attempts per account and per address, then 429 (`RateLimiter`).
+
+## Emailed links follow the request
+
+The base URL is optional. Without it, a link takes the scheme and host of the
+request that asked for it, so a page served over HTTPS never mails an `http://`
+link. Set `url` in production: a `Host` header is client input, and a reset link
+is not where to trust it.
+
+## Social sign-in
+
+```php
+$providers = [
+    'github' => new GitHub($http, $clientId, $clientSecret, $callback),
+    'google' => new Google($http, $clientId, $clientSecret, $callback),
+];
+```
+
+`state` is compared then deleted; PKCE is used where the provider supports it.
+The rule that matters: **an identity only attaches to an existing account when the
+provider says the address is verified**. An unverified address is refused with
+403, writes no identity, and signs nobody in — otherwise a provider that hands out
+unverified addresses is a way into somebody else's account.
+
+GitHub's address is read from `/user/emails` (primary **and** verified), never
+from the profile field a user can type.
+
+## What it does not do
+
+- No remember-me cookie, no device list, no session management screen.
+- No Apple or X provider yet.
+- No account deletion or email-change flow.
+- No rate limiting behind a proxy: the limiter keys on `REMOTE_ADDR`, and a
+  reverse proxy in front of the application must forward the address in a way the
+  application is told to trust.
+
+
+---
+
 # Authentication
 
 ---
@@ -1204,6 +1403,39 @@ Both are stored as text, not `binary(16)`: a query, a log line and a support
 request stay readable without a conversion, and 20 bytes per row is a price worth
 paying for that.
 
+## Altering a table that already has rows
+
+A migration that creates a table is easy. The one that runs against production is
+not, so the grammar is three operations and no more:
+
+```php
+return [
+    'up' => static function (Connection $db): void {
+        $db->schema()->alter('users', static function (AlterTable $t): void {
+            $t->string('email', 190)->nullable();
+            $t->unique('email');
+            $t->drop('legacy_column');
+        });
+    },
+    'down' => static function (Connection $db): void {
+        $db->schema()->alter('users', static function (AlterTable $t): void {
+            $t->drop('email');
+        });
+    },
+];
+```
+
+Two mistakes are refused **before** any SQL is sent, because both are silent data
+loss on a live table:
+
+- a `NOT NULL` column with no default — existing rows have no value for it, and
+  MySQL would quietly invent `''`;
+- an alteration that changes nothing.
+
+A column added later is rendered by the same code as a column created with the
+table (`ColumnSql`), so a fresh install and a migrated database cannot end up with
+different types.
+
 ## What it deliberately does not do
 
 - **No ORM.** No model classes, no ActiveRecord, no static `find()`, no lazy
@@ -1211,8 +1443,10 @@ paying for that.
   write.
 - **No relationships.** No `hasMany`, no eager loading, no join helper. Load the
   second aggregate with a second query, or write the join in a repository.
-- **No alter-table builder.** Migrations create and drop tables in v1. A schema
-  change is a new table and a backfill, written explicitly.
+- **No rename, no type change, no constraint juggling.** `alter()` adds a
+  column, drops one, and adds an index — the three operations that mean the same
+  thing on SQLite, MySQL and PostgreSQL. Everything else is driver-specific, and a
+  builder that pretends otherwise produces migrations that work on one engine.
 - **No `GROUP BY`, `HAVING`, `UNION`, subqueries or joins** in the query
   builder. It covers row filters, ordering and pagination; the rest is a
   repository's job.
@@ -1374,6 +1608,30 @@ Anything the library throws — refused connection, bad credentials, a message w
 no `From` — arrives as `E_MAIL_TRANSPORT` with the library's message as the
 previous exception. A `MailException` raised by the port itself is rethrown
 untouched, so a missing recipient keeps `E_MAIL_RECIPIENT`.
+
+## A development mailbox
+
+The log transport records no body, on purpose. When you *need* to read the mail —
+a reset link, a magic link — use the mailbox instead: it writes one `.eml` per
+message, plus a JSON sidecar, into a directory.
+
+```php
+$mailer = new Mailbox(__DIR__ . '/var/mail');
+```
+
+And a reader, so you do not need Mailpit, Mailhog or an SMTP port:
+
+```bash
+php vendor/bin/mailbox.php                    # list, with the links in each message
+php vendor/bin/mailbox.php --serve 8025       # the same, in a browser
+```
+
+It binds to `127.0.0.1` by default. To read it from another machine on your
+network, say so explicitly: `--serve 8025 --host 0.0.0.0`.
+
+This transport keeps the body, which is the opposite trade from the log transport:
+the directory belongs in `var/`, must stay out of version control, and is for a
+development machine. Nothing about it is suitable for a server.
 
 ## Errors
 
@@ -2203,6 +2461,12 @@ Fix: Use the verb declared in the attribute.
 Status **500** - app.map.php is older than the code.
 
 Fix: Run `wispr map` and commit the result.
+
+## E_MAP_SCAN_UNREADABLE
+
+Status **500** - A directory listed in boot.php cannot be read.
+
+Fix: Check the path and its permissions: a scan prefix must point at a readable directory.
 
 ## E_MAP_MISSING
 

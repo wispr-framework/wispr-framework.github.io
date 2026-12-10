@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Auth - Wispr</title>
+<meta name="description" content="Login, optional sign-up, password reset, magic links and social sign-in, on top of the kernel&apos;s primitives.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/admin.html">Admin</a><a href="/reference/auth.html">Auth</a><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/queue.html">Queue</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1 id="auth">Auth <a class="anchor" href="#auth" aria-label="Link to this section">#</a></h1>
+<p><code>wispr/auth</code> is the screens. The kernel already has the primitives — <code>Authenticator::attempt()</code>, Argon2id with a decoy hash, session regeneration, TOTP — and this package turns them into pages somebody can use.</p>
+<p><code>wispr/oauth</code> adds GitHub and Google on top, and stays a separate package because providers change, cost credentials and are wanted by half the projects.</p>
+<h2 id="install">Install <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
+<pre><code>composer require wispr/auth</code></pre>
+<p>The application implements two interfaces, because it owns its schema:</p>
+<pre><code>final class UserAccounts implements Accounts
+{
+    public function findOneBy(string $column, string $value): ?Account;
+    public function findById(int|string $id): ?Account;
+    public function create(string $email, string $name, string $passwordHash): Account;
+    public function updatePassword(User $user, string $passwordHash): void;
+}</code></pre>
+<h2 id="what-it-switches-on">What it switches on <a class="anchor" href="#what-it-switches-on" aria-label="Link to this section">#</a></h2>
+<pre><code>new AuthConfig(
+    signup: false,      // an open form on a public site is a spam funnel
+    magicLink: true,
+    reset: true,
+    afterLogin: &apos;/&apos;,
+    sendMail: $mailer-&gt;send(...),
+);</code></pre>
+<p><code>signup</code> and <code>reset</code> default to <strong>off</strong>: publishing a registration form is a decision, so it is written down rather than discovered.</p>
+<h2 id="routes">Routes <a class="anchor" href="#routes" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Route</th><th>What it does</th></tr></thead><tbody><tr><td><code>GET /login</code></td><td>form, plus the magic-link form when enabled</td></tr><tr><td><code>POST /login</code></td><td>verifies, regenerates the session, 303</td></tr><tr><td><code>POST /logout</code></td><td>destroys the session</td></tr><tr><td><code>GET/POST /register</code></td><td>only when <code>signup</code> is on; 404 otherwise</td></tr><tr><td><code>GET/POST /forgot</code></td><td>sends a reset link</td></tr><tr><td><code>GET/POST /reset/{token}</code></td><td>sets a new password, once</td></tr><tr><td><code>POST /magic</code></td><td>sends a sign-in link</td></tr><tr><td><code>GET /magic/{token}</code></td><td>signs in, once</td></tr></tbody></table></div>
+<h2 id="the-rules-that-make-it-safe">The rules that make it safe <a class="anchor" href="#the-rules-that-make-it-safe" aria-label="Link to this section">#</a></h2>
+<p>Each of these is a test, not a comment:</p>
+<ul>
+<li>an unknown address and a wrong password produce <strong>the same 422 and the same sentence</strong> — the form never says who is registered;</li>
+<li><code>/forgot</code> answers the same page either way;</li>
+<li>a link is <strong>consumed inside a conditional update</strong>, so two parallel requests cannot both win, and a replay answers 400;</li>
+<li>tokens are stored <strong>hashed</strong>: a dump of the table is not a set of working links;</li>
+<li>every timestamp is written in UTC and <strong>read as UTC</strong> — reading a 15-minute expiry as local time made links expire 45 minutes before they were issued;</li>
+<li>five attempts per account and per address, then 429 (<code>RateLimiter</code>).</li>
+</ul>
+<h2 id="emailed-links-follow-the-request">Emailed links follow the request <a class="anchor" href="#emailed-links-follow-the-request" aria-label="Link to this section">#</a></h2>
+<p>The base URL is optional. Without it, a link takes the scheme and host of the request that asked for it, so a page served over HTTPS never mails an <code>http://</code> link. Set <code>url</code> in production: a <code>Host</code> header is client input, and a reset link is not where to trust it.</p>
+<h2 id="social-sign-in">Social sign-in <a class="anchor" href="#social-sign-in" aria-label="Link to this section">#</a></h2>
+<pre><code>$providers = [
+    &apos;github&apos; =&gt; new GitHub($http, $clientId, $clientSecret, $callback),
+    &apos;google&apos; =&gt; new Google($http, $clientId, $clientSecret, $callback),
+];</code></pre>
+<p><code>state</code> is compared then deleted; PKCE is used where the provider supports it. The rule that matters: <strong>an identity only attaches to an existing account when the provider says the address is verified</strong>. An unverified address is refused with 403, writes no identity, and signs nobody in — otherwise a provider that hands out unverified addresses is a way into somebody else&apos;s account.</p>
+<p>GitHub&apos;s address is read from <code>/user/emails</code> (primary <strong>and</strong> verified), never from the profile field a user can type.</p>
+<h2 id="what-it-does-not-do">What it does not do <a class="anchor" href="#what-it-does-not-do" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>No remember-me cookie, no device list, no session management screen.</li>
+<li>No Apple or X provider yet.</li>
+<li>No account deletion or email-change flow.</li>
+<li>No rate limiting behind a proxy: the limiter keys on <code>REMOTE_ADDR</code>, and a reverse proxy in front of the application must forward the address in a way the application is told to trust.</li>
+</ul>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

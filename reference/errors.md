@@ -20,6 +20,12 @@ Status **500** - app.map.php is older than the code.
 
 Fix: Run `wispr map` and commit the result.
 
+## E_MAP_SCAN_UNREADABLE
+
+Status **500** - A directory listed in boot.php cannot be read.
+
+Fix: Check the path and its permissions: a scan prefix must point at a readable directory.
+
 ## E_MAP_MISSING
 
 Status **500** - app.map.php is missing, and this is not a development boot.

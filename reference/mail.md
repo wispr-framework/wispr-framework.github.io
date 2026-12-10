@@ -144,6 +144,30 @@ no `From` — arrives as `E_MAIL_TRANSPORT` with the library's message as the
 previous exception. A `MailException` raised by the port itself is rethrown
 untouched, so a missing recipient keeps `E_MAIL_RECIPIENT`.
 
+## A development mailbox
+
+The log transport records no body, on purpose. When you *need* to read the mail —
+a reset link, a magic link — use the mailbox instead: it writes one `.eml` per
+message, plus a JSON sidecar, into a directory.
+
+```php
+$mailer = new Mailbox(__DIR__ . '/var/mail');
+```
+
+And a reader, so you do not need Mailpit, Mailhog or an SMTP port:
+
+```bash
+php vendor/bin/mailbox.php                    # list, with the links in each message
+php vendor/bin/mailbox.php --serve 8025       # the same, in a browser
+```
+
+It binds to `127.0.0.1` by default. To read it from another machine on your
+network, say so explicitly: `--serve 8025 --host 0.0.0.0`.
+
+This transport keeps the body, which is the opposite trade from the log transport:
+the directory belongs in `var/`, must stay out of version control, and is for a
+development machine. Nothing about it is suitable for a server.
+
 ## Errors
 
 | Code | Meaning | Fix |

@@ -352,6 +352,39 @@ Both are stored as text, not `binary(16)`: a query, a log line and a support
 request stay readable without a conversion, and 20 bytes per row is a price worth
 paying for that.
 
+## Altering a table that already has rows
+
+A migration that creates a table is easy. The one that runs against production is
+not, so the grammar is three operations and no more:
+
+```php
+return [
+    'up' => static function (Connection $db): void {
+        $db->schema()->alter('users', static function (AlterTable $t): void {
+            $t->string('email', 190)->nullable();
+            $t->unique('email');
+            $t->drop('legacy_column');
+        });
+    },
+    'down' => static function (Connection $db): void {
+        $db->schema()->alter('users', static function (AlterTable $t): void {
+            $t->drop('email');
+        });
+    },
+];
+```
+
+Two mistakes are refused **before** any SQL is sent, because both are silent data
+loss on a live table:
+
+- a `NOT NULL` column with no default — existing rows have no value for it, and
+  MySQL would quietly invent `''`;
+- an alteration that changes nothing.
+
+A column added later is rendered by the same code as a column created with the
+table (`ColumnSql`), so a fresh install and a migrated database cannot end up with
+different types.
+
 ## What it deliberately does not do
 
 - **No ORM.** No model classes, no ActiveRecord, no static `find()`, no lazy
@@ -359,8 +392,10 @@ paying for that.
   write.
 - **No relationships.** No `hasMany`, no eager loading, no join helper. Load the
   second aggregate with a second query, or write the join in a repository.
-- **No alter-table builder.** Migrations create and drop tables in v1. A schema
-  change is a new table and a backfill, written explicitly.
+- **No rename, no type change, no constraint juggling.** `alter()` adds a
+  column, drops one, and adds an index — the three operations that mean the same
+  thing on SQLite, MySQL and PostgreSQL. Everything else is driver-specific, and a
+  builder that pretends otherwise produces migrations that work on one engine.
 - **No `GROUP BY`, `HAVING`, `UNION`, subqueries or joins** in the query
   builder. It covers row filters, ordering and pagination; the rest is a
   repository's job.

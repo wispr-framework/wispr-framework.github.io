@@ -11,6 +11,8 @@
 - [Guides/deploying](https://wispr-framework.github.io/guides/deploying.md): 
 - [Views](https://wispr-framework.github.io/guides/views.md): The kernel ships no template engine. Here is what our apps use, and how to use another.
 - [Why a compiled map](https://wispr-framework.github.io/explanation/why-a-map.md): What the map buys you, and what it costs.
+- [Admin](https://wispr-framework.github.io/reference/admin.md): A small server-rendered panel — list, create, edit and delete rows you declare, with no JavaScript and no ORM.
+- [Auth](https://wispr-framework.github.io/reference/auth.md): Login, optional sign-up, password reset, magic links and social sign-in, on top of the kernel's primitives.
 - [Authentication](https://wispr-framework.github.io/reference/authentication.md): Sessions, Argon2id, and the two-factor flow.
 - [Console](https://wispr-framework.github.io/reference/console.md): Four framework commands, and how to add your own.
 - [Container](https://wispr-framework.github.io/reference/container.md): Constructor autowiring, ports and adapters, one instance per request.
