@@ -12,15 +12,21 @@
 - [Views](https://wispr-framework.github.io/guides/views.md): The kernel ships no template engine. Here is what our apps use, and how to use another.
 - [Why a compiled map](https://wispr-framework.github.io/explanation/why-a-map.md): What the map buys you, and what it costs.
 - [Admin](https://wispr-framework.github.io/reference/admin.md): A small server-rendered panel — list, create, edit and delete rows you declare, with no JavaScript and no ORM.
+- [Affiliate](https://wispr-framework.github.io/reference/affiliate.md): Rewrite outbound shop links with your affiliate identifiers, at render time.
 - [Auth](https://wispr-framework.github.io/reference/auth.md): Login, optional sign-up, password reset, magic links and social sign-in, on top of the kernel's primitives.
 - [Authentication](https://wispr-framework.github.io/reference/authentication.md): Sessions, Argon2id, and the two-factor flow.
 - [Console](https://wispr-framework.github.io/reference/console.md): Four framework commands, and how to add your own.
 - [Container](https://wispr-framework.github.io/reference/container.md): Constructor autowiring, ports and adapters, one instance per request.
 - [Database](https://wispr-framework.github.io/reference/database.md): PDO connections, a bound-value query builder, schema changes and migrations, without an ORM.
+- [Images](https://wispr-framework.github.io/reference/images.md): Derive AVIF, WebP and JPEG variants from an upload, and serve them with one <picture> tag.
 - [Mail](https://wispr-framework.github.io/reference/mail.md): A mail port — the log transport in development, Symfony Mailer when you need real SMTP.
 - [MCP](https://wispr-framework.github.io/reference/mcp.md): Let any agent read the map instead of guessing.
+- [OAuth](https://wispr-framework.github.io/reference/oauth.md): Sign in with GitHub or Google — state, PKCE, and the one rule that prevents account takeover.
 - [PHP 8.6](https://wispr-framework.github.io/reference/php-86.md): What the kernel uses, what it will use, and what it deliberately ignores.
+- [Pledges](https://wispr-framework.github.io/reference/pledges.md): Promises you can count — pledges against a target, with no money ever held by the application.
+- [Quarry](https://wispr-framework.github.io/reference/quarry.md): An explicit data mapper — you take the blocks you need, and reading an object never queries.
 - [Queue](https://wispr-framework.github.io/reference/queue.md): A small PDO-backed job queue: store a job, pull it, run it, retry on failure.
+- [Scheduler](https://wispr-framework.github.io/reference/scheduler.md): Cron expressions, a schedule you can read, and one line in the system crontab.
 - [Session and CSRF](https://wispr-framework.github.io/reference/session-and-csrf.md): Lazy sessions, hardened cookies, and when a token is required.
 - [Testing](https://wispr-framework.github.io/reference/testing.md): An in-process HTTP client that boots a real Wispr application and keeps its session.
 - [Validation](https://wispr-framework.github.io/reference/validation.md): Rules, messages, and why an unknown rule is an error.

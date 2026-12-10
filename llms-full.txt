@@ -733,11 +733,124 @@ redirect.
 - **Money is integer cents.** A `money` field accepts `89,50` or `89.50` and stores
   `8950`; no float ever touches an amount.
 
+## Prefilling the create form
+
+`/admin/gifts/new?url=https://shop.example/pan` opens the form with the `url`
+field already filled. Only **declared fields** are read, and the value is escaped
+like any other input — which is what makes a bookmarklet possible:
+
+```js
+javascript:(function(){var u=encodeURIComponent(location.href);
+window.open('https://example.com/admin/gifts/new?url='+u,'_blank');})();
+```
+
+That is the whole browser integration: no extension, no CORS, no scraping in the
+browser. The extraction still runs on the server.
+
+A form that comes back with errors keeps what was typed. Losing a filled form
+because one field was wrong is a bug, not a validation rule.
+
 ## What it does not do
 
 No relations, so an event id is a number typed into a field rather than a select.
 No pagination beyond the first 50 rows. No filters, no search, no bulk actions, no
 file upload, no audit log. It is a way to look at and fix rows, not a back-office.
+
+
+---
+
+# Affiliate
+
+---
+title: Affiliate
+description: Rewrite outbound shop links with your affiliate identifiers, at render time.
+---
+
+# Affiliate
+
+`wispr/affiliate` takes a shop URL and returns a tracked one. It rewrites **when
+the link is rendered**, never when the row is saved — so changing a tag applies
+to every gift already in the database.
+
+```php
+$merchants = Merchants::fromArray(require 'config/affiliate.php');
+
+echo $merchants->link($gift->url);   // the tracked link, or the URL unchanged
+```
+
+## Configuration
+
+```php
+// config/affiliate.php
+return [
+    'enabled' => true,
+
+    'merchants' => [
+        'amazon.fr' => [
+            'kind' => 'param',
+            'param' => 'tag',
+            'value' => 'happytodev067-21',
+            'canonical' => 'https://www.amazon.fr/dp/{asin}/',
+        ],
+
+        'fnac.com' => [
+            'kind' => 'wrap',
+            'template' => 'https://www.awin1.com/cread.php?awinmid=12665&awinaffid={affiliate_id}&ued={url}',
+            'affiliateId' => '99001',
+        ],
+    ],
+];
+```
+
+Two shapes cover every network in practice:
+
+| `kind` | What it does | Who |
+|---|---|---|
+| `param` | keeps the URL, sets a query parameter | Amazon, eBay, some brands |
+| `wrap` | puts the whole URL inside a redirect | Awin, Rakuten, Effiliation, Kwanko |
+
+`canonical` is optional: it normalises the noisy part of a shop URL (`/ref=…`,
+tracking, locale) and keeps `{asin}`.
+
+## What it will not do
+
+- **Rewrite twice.** A link already carrying the tag, or already wrapped by the
+  same network, comes back untouched. Idempotence is the difference between a
+  link that earns and a redirect loop.
+- **Match a lookalike.** `notamazon.fr` does not match `amazon.fr`; a subdomain
+  (`smile.amazon.fr`) does.
+- **Touch what is not a web link.** `javascript:`, `mailto:`, a relative path:
+  returned as they are.
+- **Rewrite when disabled.** One flag turns the whole thing off for a test run.
+
+## Disclosure
+
+Affiliate links must be **disclosed**: "some links on this page are affiliate
+links" is a legal requirement, not a courtesy. Put it where the links are, not
+buried in the terms.
+
+## The revenue, for scale
+
+| Shop | Typical commission |
+|---|---|
+| Amazon Partenaires | 1 % → 6 % by category |
+| Fnac, Darty | 3 % → 10 % |
+| Cdiscount | up to 8 % |
+| Decathlon | 6 % → 9 % |
+
+Rates vary by network and by category, and they change: verify against the
+network's own interface before promising a number to anyone.
+
+## Refusals
+
+| Code | When |
+|---|---|
+| `E_AFFILIATE_CONFIG` | an unknown key, an unknown kind, a param merchant without a value, a wrap merchant without a template |
+
+## Testing it
+
+`link()` is a pure function of the URL and the config, so a suite needs neither a
+network nor a database: give it a URL, compare the string.
 
 
 ---
@@ -1097,7 +1210,7 @@ into one, and this query builder will never gain lazy loading or a hidden query.
 Those are the parts that make a small framework predictable, and they are not
 negotiable.
 
-**Open:** an ORM could exist one day as its own package — `wispr/orm` — built on
+**Open:** an ORM exists as its own package — `wispr/quarry` — built on
 the same `Connection`, installed by the applications that want it, required by
 nothing else. It would not be part of this package, and the day it exists, the
 rules above would still apply to it: explicit loads, no query triggered by
@@ -1461,6 +1574,124 @@ different types.
 
 ---
 
+# Images
+
+---
+title: Images
+description: Derive AVIF, WebP and JPEG variants from an upload, and serve them with one <picture> tag.
+---
+
+# Images
+
+`wispr/images` takes an uploaded file and produces the widths a page needs, in
+two modern formats and a real fallback. It also refuses the things you should
+never accept: a file that is not an image, a decompression bomb, a 40 MB photo.
+
+```php
+$set = Deriver::open($request->file('photo'), $config)->derive('/var/media/gifts/42', 'gift.png');
+
+echo $set->picture('/media/gifts/42', 'A cast-iron pan');
+```
+
+That prints one `<picture>` element:
+
+```html
+<picture>
+  <source type="image/avif" srcset="/media/gifts/42/gift-320.avif 320w, …" sizes="100vw">
+  <source type="image/webp" srcset="/media/gifts/42/gift-320.webp 320w, …" sizes="100vw">
+  <img src="/media/gifts/42/gift-1280.jpeg" srcset="…" width="1280" height="633"
+       alt="A cast-iron pan" loading="lazy" decoding="async">
+</picture>
+```
+
+AVIF first, WebP second, JPEG as the fallback — the order is fixed, not the
+order of your configuration file. In practice AVIF comes out three to four times
+lighter than WebP at matched quality.
+
+## Configuration
+
+`config/images.php`, in the application:
+
+```php
+return [
+    // A size switched off keeps its number: you will want it back.
+    'widths' => [
+        320  => true,
+        640  => true,
+        960  => true,
+        1280 => true,
+        1920 => true,
+    ],
+
+    'formats' => [
+        'avif' => true,
+        'webp' => true,
+        'jpeg' => true,   // the fallback: without it, an old browser sees nothing
+    ],
+
+    'max_source_width' => 2000,
+    'max_pixels'       => 40_000_000,
+
+    // false = derive during the upload; a queue name = derive in a job.
+    'queue' => false,
+];
+```
+
+Read it with `ImagesConfig::fromArray(require 'config/images.php')`. Three
+refusals at construction, because a silent default is a bug: an unknown key, no
+width enabled, and no format enabled.
+
+## What it does, and what it refuses
+
+| | |
+|---|---|
+| Reads the header first | size and type come from `getimagesize()`, so a 40 000 × 40 000 image is refused **before** being decoded |
+| Re-encodes everything | which is what removes EXIF — GPS coordinates included — and neutralises a file that is both an image and a script |
+| Never upscales | a 1200 px source produces a 1200 px variant, not a 1920 px one stretched |
+| Caps the source | no variant exceeds `max_source_width`; a 8000 px phone photo is not a web asset |
+| Flattens transparency for JPEG | otherwise a PNG logo becomes a black rectangle |
+
+## Store the variants, not the upload
+
+Every file the deriver writes has been re-encoded and stripped. The original
+upload has not: it may still carry EXIF. **Keep the widest variant as your
+archive copy and delete the temporary upload** — otherwise the GPS coordinates
+you removed from the page are still sitting in `var/`.
+
+## Cost
+
+Measured on a 2000×1500 source, four widths, two formats: **about one second**
+for eight files, and 0.54 s for twelve files from a 1024 px source. Deriving
+during the upload is fine for a handful of sizes. Above that, or for very large
+sources, put the name in `queue` and let `wispr/queue` do the work: the job
+reopens the temporary file, derives, and deletes it.
+
+## Errors
+
+| Code | Meaning | Fix |
+|---|---|---|
+| `E_IMAGE_UNREADABLE` | the file cannot be read | check `upload_max_filesize` and the form's `MAX_FILE_SIZE` |
+| `E_IMAGE_NOT_IMAGE` | `getimagesize()` returned nothing | the file is not an image, whatever its name says |
+| `E_IMAGE_TYPE` | the types are jpg, png, webp, gif, avif | convert before uploading |
+| `E_IMAGE_TOO_LARGE` | above `max_pixels` | resize before uploading |
+| `E_IMAGE_DECODE` | not decodable by ImageMagick | re-save it from an editor |
+| `E_IMAGE_WRITE` | the output directory is not writable | check permissions on the media directory |
+
+## Requirements
+
+`ext-imagick`, built against ImageMagick 7, with AVIF support. Check both in one
+command:
+
+```bash
+php -r 'echo Imagick::queryFormats("AVIF") ? "avif: yes" : "avif: no", PHP_EOL;'
+```
+
+If AVIF is missing, set `'avif' => false` and the package produces WebP and JPEG
+only — nothing else changes.
+
+
+---
+
 # Mail
 
 ---
@@ -1762,6 +1993,136 @@ developer's choice — that is the point of doing it this way.
 
 ---
 
+# OAuth
+
+---
+title: OAuth
+description: Sign in with GitHub or Google — state, PKCE, and the one rule that prevents account takeover.
+---
+
+# OAuth
+
+`wispr/oauth` adds "Continue with GitHub" and "Continue with Google" to an
+application that already uses `wispr/auth`. It is optional, and the kernel never
+depends on it.
+
+```php
+$oauth = new OAuthController(
+    providers: [
+        'github' => new GitHub($http, getenv('GITHUB_CLIENT_ID'), getenv('GITHUB_CLIENT_SECRET')),
+        'google' => new Google($http, getenv('GOOGLE_CLIENT_ID'), getenv('GOOGLE_CLIENT_SECRET')),
+    ],
+    accounts: $accounts,
+    auth: $auth,
+    session: $session,
+    db: $db,
+    afterLogin: '/dashboard',
+);
+```
+
+The controller carries its own two routes, so registering it is enough:
+
+| Route | Does |
+|---|---|
+| `GET /auth/{provider}` | writes `state` and the PKCE verifier to the session, redirects to the provider |
+| `GET /auth/{provider}/callback` | checks `state`, exchanges the code, links or signs in, redirects |
+
+## The three rules
+
+Each one closes a way to take over an account.
+
+**1. `state` is compared and then deleted.** A replayed callback fails, even if
+the attacker has the whole URL.
+
+**2. An identity that is already linked signs straight in** — whatever email the
+provider returns *now*. The link is `(provider, provider_user_id)`, not the
+address: an address can be recycled by a provider, a provider user id cannot.
+
+**3. A new identity may attach to an existing account only when the provider says
+the address is verified.** GitHub is read through `/user/emails` and only a
+primary *verified* address counts; Google is read through `userinfo` and
+`email_verified` must be true. An unverified address gets a `403`, and **nothing
+is written**.
+
+Without rule 3, any provider that hands out unverified addresses — or lets a user
+type any address — would be a door into somebody else's account.
+
+## What is stored
+
+One row per link, in `oauth_identities`:
+
+| Column | Meaning |
+|---|---|
+| `provider` | `github`, `google` |
+| `provider_user_id` | the id at the provider |
+| `user_id` | the account here |
+| `created_at` | when the link was made |
+
+A unique index on `(provider, provider_user_id)` is what makes the first rule
+true: the second callback for the same identity cannot create a second account.
+
+```sql
+CREATE TABLE oauth_identities (
+    id INTEGER PRIMARY KEY,
+    provider VARCHAR(30) NOT NULL,
+    provider_user_id VARCHAR(120) NOT NULL,
+    user_id INTEGER NOT NULL,
+    created_at VARCHAR(19) NOT NULL,
+    UNIQUE (provider, provider_user_id)
+);
+```
+
+## Adding a provider
+
+Implement the interface; nothing else changes:
+
+```php
+interface Provider
+{
+    public function name(): string;
+    public function usesPkce(): bool;
+    public function authorizeUrl(string $state, string $codeChallenge): string;
+    public function accessToken(string $code, string $codeVerifier): ?string;
+    public function identity(string $accessToken): ?Identity;
+}
+```
+
+`Identity` is the only shape the controller understands:
+`provider`, `providerId`, `email`, `name`, `emailVerified`.
+
+## Testing without a network
+
+`GitHub` and `Google` take an `HttpClient` — one method, `request()`. A fake
+client that returns canned JSON is all a suite needs; the package's own twelve
+checks run exactly that way.
+
+## Refusals
+
+| Situation | Answer |
+|---|---|
+| unknown provider | `404` |
+| `state` missing or different | `400`, nothing written |
+| the provider refuses the code | `400` |
+| address not verified | `403`, no identity written, no account created |
+| identity already linked | signed in, no second row |
+
+## Configuration
+
+| Variable | Used by |
+|---|---|
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | `GitHub` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `Google` |
+
+Callbacks to declare at the provider:
+`https://example.com/auth/github/callback` and
+`https://example.com/auth/google/callback`.
+
+Apple and X are not implemented: Apple needs a signed client secret (a JWT key
+to rotate), and X requires a paid tier for the endpoints this flow needs.
+
+
+---
+
 # PHP 8.6
 
 ---
@@ -1820,6 +2181,274 @@ say — it depends on it there, not here.
 A new PHP feature is adopted with a test and a line of documentation in the same
 commit, like any other capability. "Because it is new" is not a reason, and
 neither is a feature list.
+
+
+---
+
+# Pledges
+
+---
+title: Pledges
+description: Promises you can count — pledges against a target, with no money ever held by the application.
+---
+
+# Pledges
+
+`wispr/pledges` records **promises**: who said they would pay how much toward a
+gift, and what actually arrived.
+
+It never moves money. That is not a limitation, it is the design: an application
+that holds funds for other people is a payment service, with the licence,
+the KYC and the disputes that come with it. An application that keeps a ledger of
+promises is a wishlist.
+
+```php
+$pledges = new Pledges($pdo, minimumMinor: 500);
+
+$pledges->pledge(targetId: 42, targetMinor: 10000, amountMinor: 1500, name: 'Marie');
+$pledges->summary(42, 10000)->percent();   // 15
+```
+
+## The three states
+
+| State | Who sets it | What it means |
+|---|---|---|
+| `pledged` | the contributor | "I will pay €15" — counts toward the bar, blocks nothing else |
+| `paid` | the organiser | the money arrived, confirmed by hand |
+| `cancelled` | either | the promise is withdrawn, and the amount is free again |
+
+A pledge goes `pledged → paid` or `pledged → cancelled`, never backwards. The
+transitions are `UPDATE … WHERE status = 'pledged'`, so two clicks cannot pay the
+same promise twice.
+
+## Rules that protect the arithmetic
+
+- **A minimum** (€5 by default). Below that, the fixed part of a card fee costs
+  more than it brings — and the package refuses rather than records a loss.
+- **A cap.** A pledge may not exceed what is left; over-funding is a different
+  feature, and silently accepting it makes the bar lie.
+- **No pledge on a covered gift** → `E_PLEDGES_FULL`.
+- **Integer cents everywhere.** A float never touches an amount.
+
+## Offering the money is not this package's job
+
+When the target is reached, the contributors still have to pay. Two honest paths:
+
+1. **A person-to-person channel** — Wero, Revolut, a SEPA transfer with an EPC QR
+   code. The organiser shares one channel, per list, visible only to the
+   contributors of a gift after it is covered.
+2. **A payment provider** — Stripe Connect, where the organiser is the merchant
+   and does the KYC.
+
+In both cases the application's part is the same: show the amount, wait for the
+organiser to confirm, and never hold the funds.
+
+## Expiring the promises nobody honours
+
+```php
+// in a scheduled task, once a day
+$pledges->expire(new DateTimeImmutable('-30 days'));
+```
+
+A promise that sits for a month is not a promise; withdrawing it frees the gift
+for somebody who will actually pay.
+
+## Wiring it
+
+| Piece | Role |
+|---|---|
+| `wispr/scheduler` | runs `expire()` daily |
+| `wispr/mail` | sends the individual "pay now" link, one per contributor |
+| `wispr/quarry` | optional: reading the gifts the pledges point at |
+
+The amount owed by each contributor is their own pledge, never a share of a
+total: nobody should be surprised by a different number than the one they chose.
+
+## Refusals
+
+| Code | When |
+|---|---|
+| `E_PLEDGES_MINIMUM` | under the minimum |
+| `E_PLEDGES_FULL` | the gift is already covered |
+| `E_PLEDGES_OVER` | the amount exceeds what is left |
+| `E_PLEDGES_TARGET` | no target |
+| `E_PLEDGES_AMOUNT` | a non-positive amount |
+| `E_PLEDGES_WRITE` | the row could not be written |
+| `E_PLEDGES_READ` | the pledges could not be read |
+| `E_PLEDGES_TABLE` | a table name that could carry SQL |
+
+
+---
+
+# Quarry
+
+---
+title: Quarry
+description: An explicit data mapper — you take the blocks you need, and reading an object never queries.
+---
+
+# Quarry
+
+`wispr/quarry` is an optional package. It maps rows to objects, and it refuses the
+three mechanisms that make an ORM surprising: lazy loading, an identity map, and
+a unit of work.
+
+> A quarry is where stone is extracted. It does not build the house.
+>
+> The database is a quarry: you go there, you take the blocks you need, and you
+> carry them back yourself. Reading an object never sends a truck to fetch more.
+> `->with('event')` is the trip; the property is what you already have in your
+> hands.
+
+The rule a reader, a `grep` or an agent can check: **if the line does not say
+`with`, nothing was loaded.**
+
+## An entity
+
+```php
+use Wispr\Quarry\{BelongsTo, Column, Entity, HasMany, Id};
+
+#[Entity('events')]
+final readonly class Event
+{
+    public function __construct(
+        #[Id] public int $id,
+        public string $name,
+        #[HasMany(Gift::class, 'event_id')] public array $gifts = [],
+    ) {
+    }
+}
+
+#[Entity('gifts')]
+final readonly class Gift
+{
+    public function __construct(
+        #[Id] public int $id,
+        public string $name,
+        #[Column('price_cents')] public int $priceCents = 0,
+        #[Column('event_id')] public ?int $eventId = null,
+        #[BelongsTo(Event::class, 'event_id')] public ?Event $event = null,
+    ) {
+    }
+}
+```
+
+No base class, no `extends Model`, no `__get`. A property without an attribute is
+a column named in snake_case.
+
+The foreign key is **its own property** (`eventId`), separate from the relation
+(`event`). That is what lets you read the key without loading the object.
+
+## Reading
+
+```php
+$gifts = new Repository($pdo, Gift::class);
+
+$all     = $gifts->all()->orderBy('created_at', 'desc')->limit(20)->get();
+$one     = $gifts->find(42);               // ?Gift
+$matching = $gifts->all()->where('name', 'Cast-iron pan')->first();
+$total   = $gifts->all()->count();
+```
+
+`where()` and `orderBy()` take **property names**, never column names: the mapping
+is the only place a column is named.
+
+## Relations
+
+```php
+$gifts->all()->with('event')->get();     // one extra query, for every row
+$events->all()->with('gifts')->get();    // same, in the other direction
+```
+
+- `BelongsTo` loads the target by its id: `WHERE id IN (…)`.
+- `HasMany` loads the children by their foreign key: `WHERE event_id IN (…)`, then
+  groups them in PHP.
+- Twenty rows cost **two** queries. Not twenty-one.
+- Without `with()`, a `BelongsTo` is `null` and a `HasMany` is `[]`. Never a handle
+  that queries when you touch it.
+
+## Writing
+
+There is no cascade, and that is a decision rather than an omission.
+
+```php
+$eventId = $events->insert(['name' => 'Christmas 2026']);
+$gifts->insert(['name' => 'Cast-iron pan', 'priceCents' => 4500, 'eventId' => $eventId]);
+
+$gifts->update($id, ['name' => 'Cast-iron skillet']);
+$gifts->delete($id);
+
+$gifts->insertMany([
+    ['name' => 'Mug', 'priceCents' => 900, 'eventId' => null],
+    ['name' => 'Torch', 'priceCents' => 1200, 'eventId' => null],
+]);   // one statement
+```
+
+A cascade save writes rows you did not name, in an order you did not choose, and
+can resurrect an object deleted elsewhere. So a graph is written by naming each
+row, inside a transaction you control:
+
+```php
+$gifts->transaction(function () use ($events, $gifts, $order) {
+    $eventId = $events->insert(['name' => $order->title]);
+
+    foreach ($order->lines as $line) {
+        $gifts->insert(['name' => $line->name, 'priceCents' => $line->cents, 'eventId' => $eventId]);
+    }
+});
+```
+
+Everything commits or nothing does. A nested call becomes a savepoint, so a step
+that fails can be rolled back without losing the outer work.
+
+When the shape is exactly "a parent and its children", the transaction above is
+one call:
+
+```php
+$events->insertWith(
+    ['name' => 'Christmas 2026'],
+    ['gifts' => [
+        ['name' => 'Cast-iron pan', 'priceCents' => 4500],
+        ['name' => 'Wool scarf', 'priceCents' => 2900],
+    ]],
+);   // returns the new event id
+```
+
+The key `'gifts'` is the declaration: the package fills `event_id` because you
+named the relation, not because it guessed one. Nothing is guessed, and every
+relation is checked **before** anything is written, so a typo cannot leave half a
+graph in the table. Anything the shape cannot express — a condition, a computed
+value, a different order — goes back to `transaction()`.
+
+## Refusals
+
+| Code | When |
+|---|---|
+| `E_ORM_NOT_ENTITY` | the class has no `#[Entity]` |
+| `E_ORM_NO_ID` | no property is marked `#[Id]` |
+| `E_ORM_UNKNOWN_COLUMN` | `where()` or `orderBy()` names a property that does not exist |
+| `E_ORM_UNKNOWN_RELATION` | `with()` names something that is not a relation |
+| `E_ORM_FK_PROPERTY` | a relation's foreign key is not exposed as a property |
+| `E_ORM_BAD_IDENTIFIER` | a table or column name that could carry SQL |
+| `E_ORM_BAD_ORDER` | an order direction other than `asc` or `desc` |
+| `E_ORM_HYDRATE` | a column value cannot be cast to the property type |
+| `E_ORM_UNEVEN_ROWS` | `insertMany()` rows with different columns |
+
+## What it does not do
+
+- **No identity map.** Two `find()` calls give two objects. There is no hidden
+  shared instance to mutate by accident.
+- **No unit of work.** Nothing is written until you call `insert()`, `update()` or
+  `delete()`.
+- **No schema generation from entities.** Migrations stay files; the entity
+  describes the mapping, never the DDL.
+- **No inheritance mapping.** Two tables, two entities.
+- **No writes through a relation.** `HasMany` loads; it never writes. See the
+  transaction above.
+
+An application that needs proxies, cascades, mapping inheritance and a mature
+ecosystem should use Doctrine. Quarry is for code where a query you did not write
+is a bug.
 
 
 ---
@@ -2158,6 +2787,148 @@ never run it while a worker is draining the same queue.
 - **No transactional outbox.** Pushing a job and writing a row in the same
   business transaction is possible only if both use the same PDO handle; the
   package does not coordinate it. Enqueue after commit, or accept the gap.
+
+
+---
+
+# Scheduler
+
+---
+title: Scheduler
+description: Cron expressions, a schedule you can read, and one line in the system crontab.
+---
+
+# Scheduler
+
+`wispr/scheduler` answers one question: *what is due at this minute?* It does not
+start daemons, and it does not sleep. One crontab entry calls it every minute.
+
+```php
+use Wispr\Scheduler\{Cron, Runner, Schedule};
+
+$schedule = new Schedule();
+$schedule->add('prices', Cron::hourly(), fn () => $prices->checkAll());
+$schedule->add('purge', Cron::dailyAt('03:30'), fn () => $gifts->purge(30));
+
+(new Runner($schedule, __DIR__ . '/../var/run/scheduler.lock'))->run(new DateTimeImmutable());
+```
+
+And in `bin/wispr`, a command that wraps those three lines:
+
+```
+* * * * * cd /home/site/app && php bin/wispr schedule:run >> /home/site/log/scheduler.log 2>&1
+```
+
+## Expressions
+
+Five fields, the cron you already know:
+
+| Field | Values |
+|---|---|
+| minute | 0-59 |
+| hour | 0-23 |
+| day of month | 1-31 |
+| month | 1-12 |
+| day of week | 0-6, where 0 **and** 7 are Sunday |
+
+`*`, `5`, `1-5`, `*/15`, `8-18/2`, and lists `9,18` all work. Six fields (with
+seconds) are refused: a task that needs sub-minute precision is a loop, not a
+schedule.
+
+The helpers name the common cases so a schedule reads like a list of intentions:
+
+| Helper | Expression |
+|---|---|
+| `Cron::everyMinute()` | `* * * * *` |
+| `Cron::everyFiveMinutes()` | `*/5 * * * *` |
+| `Cron::hourly()` | `0 * * * *` |
+| `Cron::hourlyAt(15)` | `15 * * * *` |
+| `Cron::dailyAt('03:30')` | `30 3 * * *` |
+| `Cron::weeklyOn(1, '09:00')` | `0 9 * * 1` |
+| `Cron::monthlyOn(1, '00:00')` | `0 0 1 * *` |
+
+## Never twice at once
+
+The runner takes an exclusive lock on a file before running anything. A second
+process that starts while the first is still working throws `E_SCHEDULE_RUNNING`
+instead of running the same purge twice — which is exactly what happens when a
+task outlives its minute.
+
+A failing task is logged and does not stop the others:
+
+```php
+$runner = new Runner($schedule, $lockFile, function (string $name, ?Throwable $error): void {
+    error_log($error === null ? "{$name}: ok" : "{$name}: {$error->getMessage()}");
+});
+```
+
+`$runner->failures()` lists what failed, in order.
+
+## Testing a schedule
+
+Nothing sleeps: `due()` takes the moment as an argument.
+
+```php
+$schedule->due(new DateTimeImmutable('2026-12-10 03:30:00'));  // the purge
+$schedule->due(new DateTimeImmutable('2026-12-10 14:17:00'));  // nothing
+```
+
+## Running it
+
+**A VM, a VPS, a container** — the one crontab line above, plus `systemd` for the
+queue worker if you have one:
+
+```ini
+# /etc/systemd/system/wispr-worker.service
+[Unit]
+Description=Wispr queue worker
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/home/site/app
+ExecStart=/usr/bin/php bin/wispr queue:work --once
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`Restart=always` is the supervisor: crash, restart. `--once` makes each run
+bounded, so a stuck job cannot hold the worker forever.
+
+**Shared hosting** usually gives you one thing: a crontab (often through the
+control panel) — which is enough for the scheduler, since it is a single line.
+It usually gives you **no** long-running process, so `systemd` is out of reach.
+The workaround is the same command with `--once`, called every minute by cron
+instead of being kept alive: a job waits up to a minute, which is fine for a
+newsletter and not fine for a queue that must drain in seconds.
+
+| | Scheduler | Queue worker |
+|---|---|---|
+| VPS / VM / container | 1 crontab line | systemd, long-running |
+| Shared hosting | 1 crontab line | `queue:work --once` per minute, or nothing |
+
+## Pricing checks, politely
+
+A price job hits other people's servers on your behalf. Three rules that keep it
+polite, and keep you unblocked:
+
+1. **Only what has a URL**, and never the same link twice in a day.
+2. **One request per domain every few seconds**, not a burst of two hundred.
+3. **Store `checked_at` and `last_price`**: a job that did nothing is still
+   information, and it stops the next run from re-fetching.
+
+## Refusals
+
+| Code | When |
+|---|---|
+| `E_SCHEDULE_EXPRESSION` | not five fields, a word, a value out of range |
+| `E_SCHEDULE_TIME` | a clock that is not `HH:MM` |
+| `E_SCHEDULE_RANGE` | a day or minute outside its range |
+| `E_SCHEDULE_DUPLICATE` | two tasks with the same name |
+| `E_SCHEDULE_LOCK` | the lock file cannot be created or opened |
+| `E_SCHEDULE_RUNNING` | another run still holds the lock |
 
 
 ---

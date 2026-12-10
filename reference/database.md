@@ -46,7 +46,7 @@ into one, and this query builder will never gain lazy loading or a hidden query.
 Those are the parts that make a small framework predictable, and they are not
 negotiable.
 
-**Open:** an ORM could exist one day as its own package — `wispr/orm` — built on
+**Open:** an ORM exists as its own package — `wispr/quarry` — built on
 the same `Connection`, installed by the applications that want it, required by
 nothing else. It would not be part of this package, and the day it exists, the
 rules above would still apply to it: explicit loads, no query triggered by

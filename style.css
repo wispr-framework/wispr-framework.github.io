@@ -193,3 +193,17 @@ main .anchor:focus { opacity: 1; }
 .tok-f { color:#0b5cad; }
 .tok-i { color:#0f172a; }
 .tok-a { color:#9333ea; }
+
+/* The token colours above are chosen for a light page. On a dark page they turn
+   into dark-on-dark: keywords, strings and comments all but vanish. These are
+   the same roles, lifted for #1d1d1b. */
+@media (prefers-color-scheme: dark) {
+  .tok-k { color:#c792ea; }   /* keywords      purple */
+  .tok-s { color:#8bd49c; }   /* strings       green  */
+  .tok-c { color:#7c8792; }   /* comments      grey   */
+  .tok-n { color:#f7a55f; }   /* numbers       orange */
+  .tok-v { color:#82aaff; }   /* variables     blue   */
+  .tok-f { color:#7dcfff; }   /* functions     cyan   */
+  .tok-i { color:#dfe3ea; }   /* identifiers   near-white */
+  .tok-a { color:#ffd479; }   /* attributes    amber  */
+}

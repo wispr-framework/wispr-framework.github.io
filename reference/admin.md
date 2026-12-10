@@ -73,6 +73,23 @@ redirect.
 - **Money is integer cents.** A `money` field accepts `89,50` or `89.50` and stores
   `8950`; no float ever touches an amount.
 
+## Prefilling the create form
+
+`/admin/gifts/new?url=https://shop.example/pan` opens the form with the `url`
+field already filled. Only **declared fields** are read, and the value is escaped
+like any other input — which is what makes a bookmarklet possible:
+
+```js
+javascript:(function(){var u=encodeURIComponent(location.href);
+window.open('https://example.com/admin/gifts/new?url='+u,'_blank');})();
+```
+
+That is the whole browser integration: no extension, no CORS, no scraping in the
+browser. The extraction still runs on the server.
+
+A form that comes back with errors keeps what was typed. Losing a filled form
+because one field was wrong is a bug, not a validation rule.
+
 ## What it does not do
 
 No relations, so an event id is a number typed into a field rather than a select.

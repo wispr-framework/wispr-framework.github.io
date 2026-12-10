@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Pledges - Wispr</title>
+<meta name="description" content="Promises you can count — pledges against a target, with no money ever held by the application.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/admin.html">Admin</a><a href="/reference/affiliate.html">Affiliate</a><a href="/reference/auth.html">Auth</a><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/images.html">Images</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/oauth.html">OAuth</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/pledges.html">Pledges</a><a href="/reference/quarry.html">Quarry</a><a href="/reference/queue.html">Queue</a><a href="/reference/scheduler.html">Scheduler</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1 id="pledges">Pledges <a class="anchor" href="#pledges" aria-label="Link to this section">#</a></h1>
+<p><code>wispr/pledges</code> records <strong>promises</strong>: who said they would pay how much toward a gift, and what actually arrived.</p>
+<p>It never moves money. That is not a limitation, it is the design: an application that holds funds for other people is a payment service, with the licence, the KYC and the disputes that come with it. An application that keeps a ledger of promises is a wishlist.</p>
+<pre><code class="language-php"><span class="tok-v">$pledges</span> = <span class="tok-k">new</span> <span class="tok-f">Pledges</span>(<span class="tok-v">$pdo</span>, <span class="tok-i">minimumMinor</span>: <span class="tok-n">500</span>);
+
+<span class="tok-v">$pledges</span>-&gt;<span class="tok-f">pledge</span>(<span class="tok-i">targetId</span>: <span class="tok-n">42</span>, <span class="tok-i">targetMinor</span>: <span class="tok-n">10000</span>, <span class="tok-i">amountMinor</span>: <span class="tok-n">1500</span>, <span class="tok-i">name</span>: <span class="tok-s">&#039;Marie&#039;</span>);
+<span class="tok-v">$pledges</span>-&gt;<span class="tok-f">summary</span>(<span class="tok-n">42</span>, <span class="tok-n">10000</span>)-&gt;<span class="tok-f">percent</span>();   <span class="tok-c">// 15</span></code></pre>
+<h2 id="the-three-states">The three states <a class="anchor" href="#the-three-states" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>State</th><th>Who sets it</th><th>What it means</th></tr></thead><tbody><tr><td><code>pledged</code></td><td>the contributor</td><td>&quot;I will pay €15&quot; — counts toward the bar, blocks nothing else</td></tr><tr><td><code>paid</code></td><td>the organiser</td><td>the money arrived, confirmed by hand</td></tr><tr><td><code>cancelled</code></td><td>either</td><td>the promise is withdrawn, and the amount is free again</td></tr></tbody></table></div>
+<p>A pledge goes <code>pledged → paid</code> or <code>pledged → cancelled</code>, never backwards. The transitions are <code>UPDATE … WHERE status = &apos;pledged&apos;</code>, so two clicks cannot pay the same promise twice.</p>
+<h2 id="rules-that-protect-the-arithmetic">Rules that protect the arithmetic <a class="anchor" href="#rules-that-protect-the-arithmetic" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>A minimum</strong> (€5 by default). Below that, the fixed part of a card fee costs more than it brings — and the package refuses rather than records a loss.</li>
+<li><strong>A cap.</strong> A pledge may not exceed what is left; over-funding is a different feature, and silently accepting it makes the bar lie.</li>
+<li><strong>No pledge on a covered gift</strong> → <code>E_PLEDGES_FULL</code>.</li>
+<li><strong>Integer cents everywhere.</strong> A float never touches an amount.</li>
+</ul>
+<h2 id="offering-the-money-is-not-this-package-s-job">Offering the money is not this package&apos;s job <a class="anchor" href="#offering-the-money-is-not-this-package-s-job" aria-label="Link to this section">#</a></h2>
+<p>When the target is reached, the contributors still have to pay. Two honest paths:</p>
+<p>1. <strong>A person-to-person channel</strong> — Wero, Revolut, a SEPA transfer with an EPC QR code. The organiser shares one channel, per list, visible only to the contributors of a gift after it is covered. 2. <strong>A payment provider</strong> — Stripe Connect, where the organiser is the merchant and does the KYC.</p>
+<p>In both cases the application&apos;s part is the same: show the amount, wait for the organiser to confirm, and never hold the funds.</p>
+<h2 id="expiring-the-promises-nobody-honours">Expiring the promises nobody honours <a class="anchor" href="#expiring-the-promises-nobody-honours" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-c">// in a scheduled task, once a day</span>
+<span class="tok-v">$pledges</span>-&gt;<span class="tok-f">expire</span>(<span class="tok-k">new</span> <span class="tok-f">DateTimeImmutable</span>(<span class="tok-s">&#039;-30 days&#039;</span>));</code></pre>
+<p>A promise that sits for a month is not a promise; withdrawing it frees the gift for somebody who will actually pay.</p>
+<h2 id="wiring-it">Wiring it <a class="anchor" href="#wiring-it" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Piece</th><th>Role</th></tr></thead><tbody><tr><td><code>wispr/scheduler</code></td><td>runs <code>expire()</code> daily</td></tr><tr><td><code>wispr/mail</code></td><td>sends the individual &quot;pay now&quot; link, one per contributor</td></tr><tr><td><code>wispr/quarry</code></td><td>optional: reading the gifts the pledges point at</td></tr></tbody></table></div>
+<p>The amount owed by each contributor is their own pledge, never a share of a total: nobody should be surprised by a different number than the one they chose.</p>
+<h2 id="refusals">Refusals <a class="anchor" href="#refusals" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>E_PLEDGES_MINIMUM</code></td><td>under the minimum</td></tr><tr><td><code>E_PLEDGES_FULL</code></td><td>the gift is already covered</td></tr><tr><td><code>E_PLEDGES_OVER</code></td><td>the amount exceeds what is left</td></tr><tr><td><code>E_PLEDGES_TARGET</code></td><td>no target</td></tr><tr><td><code>E_PLEDGES_AMOUNT</code></td><td>a non-positive amount</td></tr><tr><td><code>E_PLEDGES_WRITE</code></td><td>the row could not be written</td></tr><tr><td><code>E_PLEDGES_READ</code></td><td>the pledges could not be read</td></tr><tr><td><code>E_PLEDGES_TABLE</code></td><td>a table name that could carry SQL</td></tr></tbody></table></div>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

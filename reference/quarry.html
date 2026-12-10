@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Quarry - Wispr</title>
+<meta name="description" content="An explicit data mapper — you take the blocks you need, and reading an object never queries.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/admin.html">Admin</a><a href="/reference/affiliate.html">Affiliate</a><a href="/reference/auth.html">Auth</a><a href="/reference/authentication.html">Authentication</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/database.html">Database</a><a href="/reference/images.html">Images</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/oauth.html">OAuth</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/pledges.html">Pledges</a><a href="/reference/quarry.html">Quarry</a><a href="/reference/queue.html">Queue</a><a href="/reference/scheduler.html">Scheduler</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1 id="quarry">Quarry <a class="anchor" href="#quarry" aria-label="Link to this section">#</a></h1>
+<p><code>wispr/quarry</code> is an optional package. It maps rows to objects, and it refuses the three mechanisms that make an ORM surprising: lazy loading, an identity map, and a unit of work.</p>
+<p>&gt; A quarry is where stone is extracted. It does not build the house. &gt; &gt; The database is a quarry: you go there, you take the blocks you need, and you &gt; carry them back yourself. Reading an object never sends a truck to fetch more. &gt; <code>-&gt;with(&apos;event&apos;)</code> is the trip; the property is what you already have in your &gt; hands.</p>
+<p>The rule a reader, a <code>grep</code> or an agent can check: <strong>if the line does not say <code>with</code>, nothing was loaded.</strong></p>
+<h2 id="an-entity">An entity <a class="anchor" href="#an-entity" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Quarry</span>\{<span class="tok-i">BelongsTo</span>, <span class="tok-i">Column</span>, <span class="tok-i">Entity</span>, <span class="tok-i">HasMany</span>, <span class="tok-i">Id</span>};
+
+<span class="tok-a">#[</span><span class="tok-f">Entity</span>(<span class="tok-s">&#039;events&#039;</span>)]
+<span class="tok-k">final</span> <span class="tok-k">readonly</span> <span class="tok-k">class</span> <span class="tok-i">Event</span>
+{
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">__construct</span>(
+        <span class="tok-a">#[</span><span class="tok-i">Id</span>] <span class="tok-k">public</span> <span class="tok-i">int</span> <span class="tok-v">$id</span>,
+        <span class="tok-k">public</span> <span class="tok-i">string</span> <span class="tok-v">$name</span>,
+        <span class="tok-a">#[</span><span class="tok-f">HasMany</span>(<span class="tok-i">Gift</span>::<span class="tok-k">class</span>, <span class="tok-s">&#039;event_id&#039;</span>)] <span class="tok-k">public</span> <span class="tok-k">array</span> <span class="tok-v">$gifts</span> = [],
+    ) {
+    }
+}
+
+<span class="tok-a">#[</span><span class="tok-f">Entity</span>(<span class="tok-s">&#039;gifts&#039;</span>)]
+<span class="tok-k">final</span> <span class="tok-k">readonly</span> <span class="tok-k">class</span> <span class="tok-i">Gift</span>
+{
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">__construct</span>(
+        <span class="tok-a">#[</span><span class="tok-i">Id</span>] <span class="tok-k">public</span> <span class="tok-i">int</span> <span class="tok-v">$id</span>,
+        <span class="tok-k">public</span> <span class="tok-i">string</span> <span class="tok-v">$name</span>,
+        <span class="tok-a">#[</span><span class="tok-f">Column</span>(<span class="tok-s">&#039;price_cents&#039;</span>)] <span class="tok-k">public</span> <span class="tok-i">int</span> <span class="tok-v">$priceCents</span> = <span class="tok-n">0</span>,
+        <span class="tok-a">#[</span><span class="tok-f">Column</span>(<span class="tok-s">&#039;event_id&#039;</span>)] <span class="tok-k">public</span> ?<span class="tok-i">int</span> <span class="tok-v">$eventId</span> = <span class="tok-i">null</span>,
+        <span class="tok-a">#[</span><span class="tok-f">BelongsTo</span>(<span class="tok-i">Event</span>::<span class="tok-k">class</span>, <span class="tok-s">&#039;event_id&#039;</span>)] <span class="tok-k">public</span> ?<span class="tok-i">Event</span> <span class="tok-v">$event</span> = <span class="tok-i">null</span>,
+    ) {
+    }
+}</code></pre>
+<p>No base class, no <code>extends Model</code>, no <code>__get</code>. A property without an attribute is a column named in snake_case.</p>
+<p>The foreign key is <strong>its own property</strong> (<code>eventId</code>), separate from the relation (<code>event</code>). That is what lets you read the key without loading the object.</p>
+<h2 id="reading">Reading <a class="anchor" href="#reading" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-v">$gifts</span> = <span class="tok-k">new</span> <span class="tok-f">Repository</span>(<span class="tok-v">$pdo</span>, <span class="tok-i">Gift</span>::<span class="tok-k">class</span>);
+
+<span class="tok-v">$all</span>     = <span class="tok-v">$gifts</span>-&gt;<span class="tok-f">all</span>()-&gt;<span class="tok-f">orderBy</span>(<span class="tok-s">&#039;created_at&#039;</span>, <span class="tok-s">&#039;desc&#039;</span>)-&gt;<span class="tok-f">limit</span>(<span class="tok-n">20</span>)-&gt;<span class="tok-f">get</span>();
+<span class="tok-v">$one</span>     = <span class="tok-v">$gifts</span>-&gt;<span class="tok-f">find</span>(<span class="tok-n">42</span>);               <span class="tok-c">// ?Gift</span>
+<span class="tok-v">$matching</span> = <span class="tok-v">$gifts</span>-&gt;<span class="tok-f">all</span>()-&gt;<span class="tok-f">where</span>(<span class="tok-s">&#039;name&#039;</span>, <span class="tok-s">&#039;Cast-iron pan&#039;</span>)-&gt;<span class="tok-f">first</span>();
+<span class="tok-v">$total</span>   = <span class="tok-v">$gifts</span>-&gt;<span class="tok-f">all</span>()-&gt;<span class="tok-f">count</span>();</code></pre>
+<p><code>where()</code> and <code>orderBy()</code> take <strong>property names</strong>, never column names: the mapping is the only place a column is named.</p>
+<h2 id="relations">Relations <a class="anchor" href="#relations" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-v">$gifts</span>-&gt;<span class="tok-f">all</span>()-&gt;<span class="tok-f">with</span>(<span class="tok-s">&#039;event&#039;</span>)-&gt;<span class="tok-f">get</span>();     <span class="tok-c">// one extra query, for every row</span>
+<span class="tok-v">$events</span>-&gt;<span class="tok-f">all</span>()-&gt;<span class="tok-f">with</span>(<span class="tok-s">&#039;gifts&#039;</span>)-&gt;<span class="tok-f">get</span>();    <span class="tok-c">// same, in the other direction</span></code></pre>
+<ul>
+<li><code>BelongsTo</code> loads the target by its id: <code>WHERE id IN (…)</code>.</li>
+<li><code>HasMany</code> loads the children by their foreign key: <code>WHERE event_id IN (…)</code>, then groups them in PHP.</li>
+<li>Twenty rows cost <strong>two</strong> queries. Not twenty-one.</li>
+<li>Without <code>with()</code>, a <code>BelongsTo</code> is <code>null</code> and a <code>HasMany</code> is <code>[]</code>. Never a handle that queries when you touch it.</li>
+</ul>
+<h2 id="writing">Writing <a class="anchor" href="#writing" aria-label="Link to this section">#</a></h2>
+<p>There is no cascade, and that is a decision rather than an omission.</p>
+<pre><code class="language-php"><span class="tok-v">$eventId</span> = <span class="tok-v">$events</span>-&gt;<span class="tok-f">insert</span>([<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-s">&#039;Christmas 2026&#039;</span>]);
+<span class="tok-v">$gifts</span>-&gt;<span class="tok-f">insert</span>([<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-s">&#039;Cast-iron pan&#039;</span>, <span class="tok-s">&#039;priceCents&#039;</span> =&gt; <span class="tok-n">4500</span>, <span class="tok-s">&#039;eventId&#039;</span> =&gt; <span class="tok-v">$eventId</span>]);
+
+<span class="tok-v">$gifts</span>-&gt;<span class="tok-f">update</span>(<span class="tok-v">$id</span>, [<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-s">&#039;Cast-iron skillet&#039;</span>]);
+<span class="tok-v">$gifts</span>-&gt;<span class="tok-f">delete</span>(<span class="tok-v">$id</span>);
+
+<span class="tok-v">$gifts</span>-&gt;<span class="tok-f">insertMany</span>([
+    [<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-s">&#039;Mug&#039;</span>, <span class="tok-s">&#039;priceCents&#039;</span> =&gt; <span class="tok-n">900</span>, <span class="tok-s">&#039;eventId&#039;</span> =&gt; <span class="tok-i">null</span>],
+    [<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-s">&#039;Torch&#039;</span>, <span class="tok-s">&#039;priceCents&#039;</span> =&gt; <span class="tok-n">1200</span>, <span class="tok-s">&#039;eventId&#039;</span> =&gt; <span class="tok-i">null</span>],
+]);   <span class="tok-c">// one statement</span></code></pre>
+<p>A cascade save writes rows you did not name, in an order you did not choose, and can resurrect an object deleted elsewhere. So a graph is written by naming each row, inside a transaction you control:</p>
+<pre><code class="language-php"><span class="tok-v">$gifts</span>-&gt;<span class="tok-f">transaction</span>(<span class="tok-k">function</span> () <span class="tok-k">use</span> (<span class="tok-v">$events</span>, <span class="tok-v">$gifts</span>, <span class="tok-v">$order</span>) {
+    <span class="tok-v">$eventId</span> = <span class="tok-v">$events</span>-&gt;<span class="tok-f">insert</span>([<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-v">$order</span>-&gt;<span class="tok-i">title</span>]);
+
+    <span class="tok-k">foreach</span> (<span class="tok-v">$order</span>-&gt;<span class="tok-i">lines</span> <span class="tok-k">as</span> <span class="tok-v">$line</span>) {
+        <span class="tok-v">$gifts</span>-&gt;<span class="tok-f">insert</span>([<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-v">$line</span>-&gt;<span class="tok-i">name</span>, <span class="tok-s">&#039;priceCents&#039;</span> =&gt; <span class="tok-v">$line</span>-&gt;<span class="tok-i">cents</span>, <span class="tok-s">&#039;eventId&#039;</span> =&gt; <span class="tok-v">$eventId</span>]);
+    }
+});</code></pre>
+<p>Everything commits or nothing does. A nested call becomes a savepoint, so a step that fails can be rolled back without losing the outer work.</p>
+<p>When the shape is exactly &quot;a parent and its children&quot;, the transaction above is one call:</p>
+<pre><code class="language-php"><span class="tok-v">$events</span>-&gt;<span class="tok-f">insertWith</span>(
+    [<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-s">&#039;Christmas 2026&#039;</span>],
+    [<span class="tok-s">&#039;gifts&#039;</span> =&gt; [
+        [<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-s">&#039;Cast-iron pan&#039;</span>, <span class="tok-s">&#039;priceCents&#039;</span> =&gt; <span class="tok-n">4500</span>],
+        [<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-s">&#039;Wool scarf&#039;</span>, <span class="tok-s">&#039;priceCents&#039;</span> =&gt; <span class="tok-n">2900</span>],
+    ]],
+);   <span class="tok-c">// returns the new event id</span></code></pre>
+<p>The key <code>&apos;gifts&apos;</code> is the declaration: the package fills <code>event_id</code> because you named the relation, not because it guessed one. Nothing is guessed, and every relation is checked <strong>before</strong> anything is written, so a typo cannot leave half a graph in the table. Anything the shape cannot express — a condition, a computed value, a different order — goes back to <code>transaction()</code>.</p>
+<h2 id="refusals">Refusals <a class="anchor" href="#refusals" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Code</th><th>When</th></tr></thead><tbody><tr><td><code>E_ORM_NOT_ENTITY</code></td><td>the class has no <code>#[Entity]</code></td></tr><tr><td><code>E_ORM_NO_ID</code></td><td>no property is marked <code>#[Id]</code></td></tr><tr><td><code>E_ORM_UNKNOWN_COLUMN</code></td><td><code>where()</code> or <code>orderBy()</code> names a property that does not exist</td></tr><tr><td><code>E_ORM_UNKNOWN_RELATION</code></td><td><code>with()</code> names something that is not a relation</td></tr><tr><td><code>E_ORM_FK_PROPERTY</code></td><td>a relation&apos;s foreign key is not exposed as a property</td></tr><tr><td><code>E_ORM_BAD_IDENTIFIER</code></td><td>a table or column name that could carry SQL</td></tr><tr><td><code>E_ORM_BAD_ORDER</code></td><td>an order direction other than <code>asc</code> or <code>desc</code></td></tr><tr><td><code>E_ORM_HYDRATE</code></td><td>a column value cannot be cast to the property type</td></tr><tr><td><code>E_ORM_UNEVEN_ROWS</code></td><td><code>insertMany()</code> rows with different columns</td></tr></tbody></table></div>
+<h2 id="what-it-does-not-do">What it does not do <a class="anchor" href="#what-it-does-not-do" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>No identity map.</strong> Two <code>find()</code> calls give two objects. There is no hidden shared instance to mutate by accident.</li>
+<li><strong>No unit of work.</strong> Nothing is written until you call <code>insert()</code>, <code>update()</code> or <code>delete()</code>.</li>
+<li><strong>No schema generation from entities.</strong> Migrations stay files; the entity describes the mapping, never the DDL.</li>
+<li><strong>No inheritance mapping.</strong> Two tables, two entities.</li>
+<li><strong>No writes through a relation.</strong> <code>HasMany</code> loads; it never writes. See the transaction above.</li>
+</ul>
+<p>An application that needs proxies, cascades, mapping inheritance and a mature ecosystem should use Doctrine. Quarry is for code where a query you did not write is a bug.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>
