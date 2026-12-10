@@ -183,3 +183,13 @@ main .anchor:focus { opacity: 1; }
   body { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   header { position: static; }
 }
+
+/* Code colouring, produced at build time by Docs\Highlighter. */
+.tok-k { color:#7c3aed; }
+.tok-s { color:#0f766e; }
+.tok-c { color:#6b7280; font-style:italic; }
+.tok-n { color:#b45309; }
+.tok-v { color:#1d4ed8; }
+.tok-f { color:#0b5cad; }
+.tok-i { color:#0f172a; }
+.tok-a { color:#9333ea; }

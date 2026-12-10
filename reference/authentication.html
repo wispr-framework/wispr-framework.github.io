@@ -17,26 +17,26 @@
 <main>
 <h1 id="authentication">Authentication <a class="anchor" href="#authentication" aria-label="Link to this section">#</a></h1>
 <p>The authenticator asks the application two questions, through two interfaces:</p>
-<pre><code>interface UserRepository
+<pre><code class="language-php"><span class="tok-k">interface</span> <span class="tok-i">UserRepository</span>
 {
-    public function findOneBy(string $column, string $value): ?User;
-    public function findById(int|string $id): ?User;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">findOneBy</span>(<span class="tok-i">string</span> <span class="tok-v">$column</span>, <span class="tok-i">string</span> <span class="tok-v">$value</span>): ?<span class="tok-i">User</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">findById</span>(<span class="tok-i">int</span>|<span class="tok-i">string</span> <span class="tok-v">$id</span>): ?<span class="tok-i">User</span>;
 }
 
-interface User
+<span class="tok-k">interface</span> <span class="tok-i">User</span>
 {
-    public function id(): int|string;
-    public function passwordHash(): string;
-    public function twoFactorSecret(): ?string; // null when 2FA is off
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">id</span>(): <span class="tok-i">int</span>|<span class="tok-i">string</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">passwordHash</span>(): <span class="tok-i">string</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">twoFactorSecret</span>(): ?<span class="tok-i">string</span>; <span class="tok-c">// null when 2FA is off</span>
 }</code></pre>
 <p>No SQL, no ORM: a test binds them to an array, an application to its database.</p>
 <h2 id="logging-in">Logging in <a class="anchor" href="#logging-in" aria-label="Link to this section">#</a></h2>
-<pre><code>if (!$auth-&gt;attempt($email, $password)) {
-    // 401
+<pre><code class="language-php"><span class="tok-k">if</span> (!<span class="tok-v">$auth</span>-&gt;<span class="tok-f">attempt</span>(<span class="tok-v">$email</span>, <span class="tok-v">$password</span>)) {
+    <span class="tok-c">// 401</span>
 }
 
-if ($auth-&gt;requiresTwoFactorConfirmation()) {
-    // 202: ask for the code, then $auth-&gt;confirmTwoFactor($code)
+<span class="tok-k">if</span> (<span class="tok-v">$auth</span>-&gt;<span class="tok-f">requiresTwoFactorConfirmation</span>()) {
+    <span class="tok-c">// 202: ask for the code, then $auth-&gt;confirmTwoFactor($code)</span>
 }</code></pre>
 <p><code>attempt()</code> verifies the password even when no user matches, against a real Argon2id dummy hash. Refusing instantly would turn the login form into a user enumerator — the difference between 0 ms and 21 ms is the answer.</p>
 <p><code>login()</code> renews the session id first. A session id that survived authentication is a session fixation waiting to happen, and <code>regenerate()</code> keeps the data while changing the id.</p>

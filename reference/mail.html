@@ -17,14 +17,14 @@
 <main>
 <h1 id="mail">Mail <a class="anchor" href="#mail" aria-label="Link to this section">#</a></h1>
 <p><code>wispr/mail</code> is an optional package, and it is deliberately small: one immutable message, one interface, two transports.</p>
-<pre><code>$mailer = MailerFactory::log(__DIR__ . &apos;/storage/logs/mail.log&apos;);
+<pre><code class="language-php"><span class="tok-v">$mailer</span> = <span class="tok-i">MailerFactory</span>::<span class="tok-f">log</span>(__DIR__ . <span class="tok-s">&#039;/storage/logs/mail.log&#039;</span>);
 
-$mailer-&gt;send(
-    (new Message())
-        -&gt;to(&apos;ada@example.com&apos;, &apos;Ada Lovelace&apos;)
-        -&gt;from(&apos;bookings@example.com&apos;, &apos;Bookings&apos;)
-        -&gt;subject(&apos;Your booking&apos;)
-        -&gt;text(&apos;Two seats on 10 December.&apos;),
+<span class="tok-v">$mailer</span>-&gt;<span class="tok-f">send</span>(
+    (<span class="tok-k">new</span> <span class="tok-f">Message</span>())
+        -&gt;<span class="tok-f">to</span>(<span class="tok-s">&#039;ada@example.com&#039;</span>, <span class="tok-s">&#039;Ada Lovelace&#039;</span>)
+        -&gt;<span class="tok-f">from</span>(<span class="tok-s">&#039;bookings@example.com&#039;</span>, <span class="tok-s">&#039;Bookings&#039;</span>)
+        -&gt;<span class="tok-f">subject</span>(<span class="tok-s">&#039;Your booking&#039;</span>)
+        -&gt;<span class="tok-f">text</span>(<span class="tok-s">&#039;Two seats on 10 December.&#039;</span>),
 );</code></pre>
 <p>In development that writes one line to a log file. In production the same call goes to SMTP, because only the constructor changed.</p>
 <h2 id="a-port-not-an-engine">A port, not an engine <a class="anchor" href="#a-port-not-an-engine" aria-label="Link to this section">#</a></h2>
@@ -38,23 +38,23 @@ $mailer-&gt;send(
 </ul>
 <p>There is no template engine, no <code>Mail::to()-&gt;send()</code> façade and no queue. A handler builds a message from the values it already has and hands it over.</p>
 <h2 id="install">Install <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
-<pre><code>composer require wispr/mail</code></pre>
+<pre><code class="language-bash">composer require wispr/mail</code></pre>
 <p><code>symfony/mailer</code> is a runtime dependency of the package, because the production transport is the reason the package exists. Nothing loads it until you construct <code>Transport\Symfony</code>: <code>MailerFactory::log()</code> works in a checkout with no <code>composer install</code> at all, which is how the package&apos;s own suites run.</p>
 <h2 id="message">Message <a class="anchor" href="#message" aria-label="Link to this section">#</a></h2>
 <p><code>Message</code> is immutable. Every setter returns a new instance, so a message can be built once at the top of a handler and passed down without a callee mutating it.</p>
-<pre><code>$message = (new Message())
-    -&gt;to(&apos;ada@example.com&apos;, &apos;Ada Lovelace&apos;)  // Address
-    -&gt;from(&apos;bookings@example.com&apos;, &apos;Bookings&apos;)
-    -&gt;subject(&apos;Your booking&apos;)
-    -&gt;text(&apos;Two seats on 10 December.&apos;)
-    -&gt;html(&apos;&lt;p&gt;Two seats on 10 December.&lt;/p&gt;&apos;);
+<pre><code class="language-php"><span class="tok-v">$message</span> = (<span class="tok-k">new</span> <span class="tok-f">Message</span>())
+    -&gt;<span class="tok-f">to</span>(<span class="tok-s">&#039;ada@example.com&#039;</span>, <span class="tok-s">&#039;Ada Lovelace&#039;</span>)  <span class="tok-c">// Address</span>
+    -&gt;<span class="tok-f">from</span>(<span class="tok-s">&#039;bookings@example.com&#039;</span>, <span class="tok-s">&#039;Bookings&#039;</span>)
+    -&gt;<span class="tok-f">subject</span>(<span class="tok-s">&#039;Your booking&#039;</span>)
+    -&gt;<span class="tok-f">text</span>(<span class="tok-s">&#039;Two seats on 10 December.&#039;</span>)
+    -&gt;<span class="tok-f">html</span>(<span class="tok-s">&#039;&lt;p&gt;Two seats on 10 December.&lt;/p&gt;&#039;</span>);
 
-$message-&gt;to-&gt;email;      // &apos;ada@example.com&apos;
-$message-&gt;to-&gt;name;       // &apos;Ada Lovelace&apos;
-$message-&gt;to-&gt;label();    // &apos;Ada Lovelace &lt;ada@example.com&gt;&apos;
-$message-&gt;subject;        // &apos;Your booking&apos;
-$message-&gt;text;           // &apos;Two seats on 10 December.&apos;
-$message-&gt;bodyLength();   // bytes of text + html</code></pre>
+<span class="tok-v">$message</span>-&gt;<span class="tok-i">to</span>-&gt;<span class="tok-i">email</span>;      <span class="tok-c">// &#039;ada@example.com&#039;</span>
+<span class="tok-v">$message</span>-&gt;<span class="tok-i">to</span>-&gt;<span class="tok-i">name</span>;       <span class="tok-c">// &#039;Ada Lovelace&#039;</span>
+<span class="tok-v">$message</span>-&gt;<span class="tok-i">to</span>-&gt;<span class="tok-f">label</span>();    <span class="tok-c">// &#039;Ada Lovelace &lt;ada@example.com&gt;&#039;</span>
+<span class="tok-v">$message</span>-&gt;<span class="tok-i">subject</span>;        <span class="tok-c">// &#039;Your booking&#039;</span>
+<span class="tok-v">$message</span>-&gt;<span class="tok-i">text</span>;           <span class="tok-c">// &#039;Two seats on 10 December.&#039;</span>
+<span class="tok-v">$message</span>-&gt;<span class="tok-f">bodyLength</span>();   <span class="tok-c">// bytes of text + html</span></code></pre>
 <p><code>to</code> is the property and <code>to()</code> is the setter; properties and methods have separate names in PHP, which lets the getter and the fluent call read the same.</p>
 <p>Two parts, <code>text</code> and <code>html</code>, no more. An application that wants to send both writes both; a transport never renders a template on your behalf.</p>
 <h3 id="addresses">Addresses <a class="anchor" href="#addresses" aria-label="Link to this section">#</a></h3>
@@ -63,23 +63,23 @@ $message-&gt;bodyLength();   // bytes of text + html</code></pre>
 <p>The same rule applies to the subject and to a display name. A refusal is a <code>MailException</code> with <code>E_MAIL_RECIPIENT</code>, never a silently stripped value: the developer sees which string was refused and why.</p>
 <h2 id="the-two-transports">The two transports <a class="anchor" href="#the-two-transports" aria-label="Link to this section">#</a></h2>
 <h3 id="log-the-development-default">Log — the development default <a class="anchor" href="#log-the-development-default" aria-label="Link to this section">#</a></h3>
-<pre><code>$mailer = MailerFactory::log(__DIR__ . &apos;/storage/logs/mail.log&apos;);</code></pre>
+<pre><code class="language-php"><span class="tok-v">$mailer</span> = <span class="tok-i">MailerFactory</span>::<span class="tok-f">log</span>(__DIR__ . <span class="tok-s">&#039;/storage/logs/mail.log&#039;</span>);</code></pre>
 <p>One line per message:</p>
-<pre><code>2026-12-08T10:14:02+01:00 to=Ada Lovelace &lt;ada@example.com&gt; from=Bookings &lt;bookings@example.com&gt; subject=&quot;Your booking&quot; text=25 html=42</code></pre>
+<pre><code class="language-text">2026-12-08T10:14:02+01:00 to=Ada Lovelace &lt;ada@example.com&gt; from=Bookings &lt;bookings@example.com&gt; subject=&quot;Your booking&quot; text=25 html=42</code></pre>
 <p>The address, the subject and the <strong>length</strong> of each body part. The body itself is never written: a dev machine that logs a password-reset link is a dev machine leaking it into a file that outlives the request. When you need the body, open the mail catcher your team already runs; when you need to know a mail was sent, this line is enough.</p>
 <p>The directory is created when it is missing. A path that cannot be written — read-only container, no permission — does not fail the request: the line goes to <code>error_log()</code> instead, so a development environment never turns &quot;the mail could not be logged&quot; into a 500.</p>
 <h3 id="symfony-real-delivery">Symfony — real delivery <a class="anchor" href="#symfony-real-delivery" aria-label="Link to this section">#</a></h3>
-<pre><code>$mailer = MailerFactory::smtp(&apos;smtp://user:pass@mail.example.com:587&apos;);
-$mailer = MailerFactory::smtp(&apos;smtps://user:pass@mail.example.com:465&apos;);
-$mailer = MailerFactory::smtp(&apos;null://null&apos;, &apos;bookings@example.com&apos;); // discards, tests</code></pre>
+<pre><code class="language-php"><span class="tok-v">$mailer</span> = <span class="tok-i">MailerFactory</span>::<span class="tok-f">smtp</span>(<span class="tok-s">&#039;smtp://user:pass@mail.example.com:587&#039;</span>);
+<span class="tok-v">$mailer</span> = <span class="tok-i">MailerFactory</span>::<span class="tok-f">smtp</span>(<span class="tok-s">&#039;smtps://user:pass@mail.example.com:465&#039;</span>);
+<span class="tok-v">$mailer</span> = <span class="tok-i">MailerFactory</span>::<span class="tok-f">smtp</span>(<span class="tok-s">&#039;null://null&#039;</span>, <span class="tok-s">&#039;bookings@example.com&#039;</span>); <span class="tok-c">// discards, tests</span></code></pre>
 <p>The DSN is Symfony&apos;s, unchanged and undocumented here beyond that sentence: its format is Symfony&apos;s contract, not this package&apos;s. The optional second argument is the default sender, used when the message carries no <code>from</code> — one line in the bootstrap instead of the same address in every handler.</p>
 <p>The transport is constructed only after <code>class_exists()</code> succeeds on Symfony&apos;s three public names. Without the library you get a <code>MailException</code> with <code>E_MAIL_TRANSPORT</code> and a fix that says exactly what to install, not a fatal &quot;class not found&quot;. Everything the library leaves uninstalled stays unloaded; the log transport does not know the library exists.</p>
 <p>Anything the library throws — refused connection, bad credentials, a message with no <code>From</code> — arrives as <code>E_MAIL_TRANSPORT</code> with the library&apos;s message as the previous exception. A <code>MailException</code> raised by the port itself is rethrown untouched, so a missing recipient keeps <code>E_MAIL_RECIPIENT</code>.</p>
 <h2 id="a-development-mailbox">A development mailbox <a class="anchor" href="#a-development-mailbox" aria-label="Link to this section">#</a></h2>
 <p>The log transport records no body, on purpose. When you <em>need</em> to read the mail — a reset link, a magic link — use the mailbox instead: it writes one <code>.eml</code> per message, plus a JSON sidecar, into a directory.</p>
-<pre><code>$mailer = new Mailbox(__DIR__ . &apos;/var/mail&apos;);</code></pre>
+<pre><code class="language-php"><span class="tok-v">$mailer</span> = <span class="tok-k">new</span> <span class="tok-f">Mailbox</span>(__DIR__ . <span class="tok-s">&#039;/var/mail&#039;</span>);</code></pre>
 <p>And a reader, so you do not need Mailpit, Mailhog or an SMTP port:</p>
-<pre><code>php vendor/bin/mailbox.php                    # list, with the links in each message
+<pre><code class="language-bash">php vendor/bin/mailbox.php                    # list, with the links in each message
 php vendor/bin/mailbox.php --serve 8025       # the same, in a browser</code></pre>
 <p>It binds to <code>127.0.0.1</code> by default. To read it from another machine on your network, say so explicitly: <code>--serve 8025 --host 0.0.0.0</code>.</p>
 <p>This transport keeps the body, which is the opposite trade from the log transport: the directory belongs in <code>var/</code>, must stay out of version control, and is for a development machine. Nothing about it is suitable for a server.</p>
@@ -88,39 +88,39 @@ php vendor/bin/mailbox.php --serve 8025       # the same, in a browser</code></p
 <p>Both are <code>Wispr\Mail\MailException</code>, a <code>RuntimeException</code> carrying <code>errorCode</code> and <code>fix</code>, in the same spirit as the kernel&apos;s error catalogue.</p>
 <h2 id="a-complete-example">A complete example <a class="anchor" href="#a-complete-example" aria-label="Link to this section">#</a></h2>
 <p><code>app.php</code>:</p>
-<pre><code>&lt;?php
+<pre><code class="language-php">&lt;?<span class="tok-i">php</span>
 
-declare(strict_types=1);
+<span class="tok-k">declare</span>(<span class="tok-i">strict_types</span>=<span class="tok-n">1</span>);
 
-use Wispr\Mail\Mailer;
-use Wispr\Mail\MailerFactory;
-use Wispr\Mail\Message;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Mail\Mailer</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Mail\MailerFactory</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Mail\Message</span>;
 
-require __DIR__ . &apos;/vendor/autoload.php&apos;;
+<span class="tok-k">require</span> __DIR__ . <span class="tok-s">&#039;/vendor/autoload.php&#039;</span>;
 
-// Development writes a line; production sets MAIL_DSN and sends for real.
-$dsn = getenv(&apos;MAIL_DSN&apos;);
-$mailer = $dsn === false
-    ? MailerFactory::log(__DIR__ . &apos;/storage/logs/mail.log&apos;)
-    : MailerFactory::smtp($dsn, &apos;bookings@example.com&apos;);
+<span class="tok-c">// Development writes a line; production sets MAIL_DSN and sends for real.</span>
+<span class="tok-v">$dsn</span> = <span class="tok-f">getenv</span>(<span class="tok-s">&#039;MAIL_DSN&#039;</span>);
+<span class="tok-v">$mailer</span> = <span class="tok-v">$dsn</span> === <span class="tok-i">false</span>
+    ? <span class="tok-i">MailerFactory</span>::<span class="tok-f">log</span>(__DIR__ . <span class="tok-s">&#039;/storage/logs/mail.log&#039;</span>)
+    : <span class="tok-i">MailerFactory</span>::<span class="tok-f">smtp</span>(<span class="tok-v">$dsn</span>, <span class="tok-s">&#039;bookings@example.com&#039;</span>);
 
-$booking = [
-    &apos;reference&apos; =&gt; &apos;BK-1042&apos;,
-    &apos;guest&apos; =&gt; &apos;Ada Lovelace&apos;,
-    &apos;guest_email&apos; =&gt; &apos;ada@example.com&apos;,
+<span class="tok-v">$booking</span> = [
+    <span class="tok-s">&#039;reference&#039;</span> =&gt; <span class="tok-s">&#039;BK-1042&#039;</span>,
+    <span class="tok-s">&#039;guest&#039;</span> =&gt; <span class="tok-s">&#039;Ada Lovelace&#039;</span>,
+    <span class="tok-s">&#039;guest_email&#039;</span> =&gt; <span class="tok-s">&#039;ada@example.com&#039;</span>,
 ];
 
-$notify = static function (Mailer $mailer) use ($booking): void {
-    $mailer-&gt;send(
-        (new Message())
-            -&gt;to($booking[&apos;guest_email&apos;], $booking[&apos;guest&apos;])
-            -&gt;subject(sprintf(&apos;Booking %s confirmed&apos;, $booking[&apos;reference&apos;]))
-            -&gt;text(sprintf(&quot;Hello %s,\n\nYour seats are confirmed.\n&quot;, $booking[&apos;guest&apos;]))
-            -&gt;html(sprintf(&apos;&lt;p&gt;Hello %s,&lt;/p&gt;&lt;p&gt;Your seats are confirmed.&lt;/p&gt;&apos;, htmlspecialchars($booking[&apos;guest&apos;], ENT_QUOTES)))
+<span class="tok-v">$notify</span> = <span class="tok-k">static</span> <span class="tok-k">function</span> (<span class="tok-i">Mailer</span> <span class="tok-v">$mailer</span>) <span class="tok-k">use</span> (<span class="tok-v">$booking</span>): <span class="tok-i">void</span> {
+    <span class="tok-v">$mailer</span>-&gt;<span class="tok-f">send</span>(
+        (<span class="tok-k">new</span> <span class="tok-f">Message</span>())
+            -&gt;<span class="tok-f">to</span>(<span class="tok-v">$booking</span>[<span class="tok-s">&#039;guest_email&#039;</span>], <span class="tok-v">$booking</span>[<span class="tok-s">&#039;guest&#039;</span>])
+            -&gt;<span class="tok-f">subject</span>(<span class="tok-f">sprintf</span>(<span class="tok-s">&#039;Booking %s confirmed&#039;</span>, <span class="tok-v">$booking</span>[<span class="tok-s">&#039;reference&#039;</span>]))
+            -&gt;<span class="tok-f">text</span>(<span class="tok-f">sprintf</span>(<span class="tok-s">&quot;Hello %s,\n\nYour seats are confirmed.\n&quot;</span>, <span class="tok-v">$booking</span>[<span class="tok-s">&#039;guest&#039;</span>]))
+            -&gt;<span class="tok-f">html</span>(<span class="tok-f">sprintf</span>(<span class="tok-s">&#039;&lt;p&gt;Hello %s,&lt;/p&gt;&lt;p&gt;Your seats are confirmed.&lt;/p&gt;&#039;</span>, <span class="tok-f">htmlspecialchars</span>(<span class="tok-v">$booking</span>[<span class="tok-s">&#039;guest&#039;</span>], <span class="tok-i">ENT_QUOTES</span>)))
     );
 };
 
-$notify($mailer);</code></pre>
+<span class="tok-v">$notify</span>(<span class="tok-v">$mailer</span>);</code></pre>
 <p>The handler receives a <code>Mailer</code>, never a <code>Transport\Log</code> or a <code>Transport\Symfony</code>: that is what makes the development-to-production switch a bootstrap concern.</p>
 <h2 id="what-it-deliberately-does-not-do">What it deliberately does not do <a class="anchor" href="#what-it-deliberately-does-not-do" aria-label="Link to this section">#</a></h2>
 <ul>

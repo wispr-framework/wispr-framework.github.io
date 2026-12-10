@@ -19,22 +19,22 @@
 <p><code>wispr/auth</code> is the screens. The kernel already has the primitives — <code>Authenticator::attempt()</code>, Argon2id with a decoy hash, session regeneration, TOTP — and this package turns them into pages somebody can use.</p>
 <p><code>wispr/oauth</code> adds GitHub and Google on top, and stays a separate package because providers change, cost credentials and are wanted by half the projects.</p>
 <h2 id="install">Install <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
-<pre><code>composer require wispr/auth</code></pre>
+<pre><code class="language-bash">composer require wispr/auth</code></pre>
 <p>The application implements two interfaces, because it owns its schema:</p>
-<pre><code>final class UserAccounts implements Accounts
+<pre><code class="language-php"><span class="tok-k">final</span> <span class="tok-k">class</span> <span class="tok-i">UserAccounts</span> <span class="tok-k">implements</span> <span class="tok-i">Accounts</span>
 {
-    public function findOneBy(string $column, string $value): ?Account;
-    public function findById(int|string $id): ?Account;
-    public function create(string $email, string $name, string $passwordHash): Account;
-    public function updatePassword(User $user, string $passwordHash): void;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">findOneBy</span>(<span class="tok-i">string</span> <span class="tok-v">$column</span>, <span class="tok-i">string</span> <span class="tok-v">$value</span>): ?<span class="tok-i">Account</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">findById</span>(<span class="tok-i">int</span>|<span class="tok-i">string</span> <span class="tok-v">$id</span>): ?<span class="tok-i">Account</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">create</span>(<span class="tok-i">string</span> <span class="tok-v">$email</span>, <span class="tok-i">string</span> <span class="tok-v">$name</span>, <span class="tok-i">string</span> <span class="tok-v">$passwordHash</span>): <span class="tok-i">Account</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">updatePassword</span>(<span class="tok-i">User</span> <span class="tok-v">$user</span>, <span class="tok-i">string</span> <span class="tok-v">$passwordHash</span>): <span class="tok-i">void</span>;
 }</code></pre>
 <h2 id="what-it-switches-on">What it switches on <a class="anchor" href="#what-it-switches-on" aria-label="Link to this section">#</a></h2>
-<pre><code>new AuthConfig(
-    signup: false,      // an open form on a public site is a spam funnel
-    magicLink: true,
-    reset: true,
-    afterLogin: &apos;/&apos;,
-    sendMail: $mailer-&gt;send(...),
+<pre><code class="language-php"><span class="tok-k">new</span> <span class="tok-f">AuthConfig</span>(
+    <span class="tok-i">signup</span>: <span class="tok-i">false</span>,      <span class="tok-c">// an open form on a public site is a spam funnel</span>
+    <span class="tok-i">magicLink</span>: <span class="tok-i">true</span>,
+    <span class="tok-i">reset</span>: <span class="tok-i">true</span>,
+    <span class="tok-i">afterLogin</span>: <span class="tok-s">&#039;/&#039;</span>,
+    <span class="tok-i">sendMail</span>: <span class="tok-v">$mailer</span>-&gt;<span class="tok-f">send</span>(...),
 );</code></pre>
 <p><code>signup</code> and <code>reset</code> default to <strong>off</strong>: publishing a registration form is a decision, so it is written down rather than discovered.</p>
 <h2 id="routes">Routes <a class="anchor" href="#routes" aria-label="Link to this section">#</a></h2>
@@ -52,9 +52,9 @@
 <h2 id="emailed-links-follow-the-request">Emailed links follow the request <a class="anchor" href="#emailed-links-follow-the-request" aria-label="Link to this section">#</a></h2>
 <p>The base URL is optional. Without it, a link takes the scheme and host of the request that asked for it, so a page served over HTTPS never mails an <code>http://</code> link. Set <code>url</code> in production: a <code>Host</code> header is client input, and a reset link is not where to trust it.</p>
 <h2 id="social-sign-in">Social sign-in <a class="anchor" href="#social-sign-in" aria-label="Link to this section">#</a></h2>
-<pre><code>$providers = [
-    &apos;github&apos; =&gt; new GitHub($http, $clientId, $clientSecret, $callback),
-    &apos;google&apos; =&gt; new Google($http, $clientId, $clientSecret, $callback),
+<pre><code class="language-php"><span class="tok-v">$providers</span> = [
+    <span class="tok-s">&#039;github&#039;</span> =&gt; <span class="tok-k">new</span> <span class="tok-f">GitHub</span>(<span class="tok-v">$http</span>, <span class="tok-v">$clientId</span>, <span class="tok-v">$clientSecret</span>, <span class="tok-v">$callback</span>),
+    <span class="tok-s">&#039;google&#039;</span> =&gt; <span class="tok-k">new</span> <span class="tok-f">Google</span>(<span class="tok-v">$http</span>, <span class="tok-v">$clientId</span>, <span class="tok-v">$clientSecret</span>, <span class="tok-v">$callback</span>),
 ];</code></pre>
 <p><code>state</code> is compared then deleted; PKCE is used where the provider supports it. The rule that matters: <strong>an identity only attaches to an existing account when the provider says the address is verified</strong>. An unverified address is refused with 403, writes no identity, and signs nobody in — otherwise a provider that hands out unverified addresses is a way into somebody else&apos;s account.</p>
 <p>GitHub&apos;s address is read from <code>/user/emails</code> (primary <strong>and</strong> verified), never from the profile field a user can type.</p>

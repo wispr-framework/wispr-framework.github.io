@@ -16,13 +16,13 @@
 </header>
 <main>
 <h1 id="validation">Validation <a class="anchor" href="#validation" aria-label="Link to this section">#</a></h1>
-<pre><code>$errors = $validator-&gt;validate(
-    [&apos;startsAt&apos; =&gt; $request-&gt;post[&apos;startsAt&apos;] ?? null],
-    [&apos;startsAt&apos; =&gt; [&apos;required&apos;, &apos;string&apos;, &apos;date&apos;]],
+<pre><code class="language-php"><span class="tok-v">$errors</span> = <span class="tok-v">$validator</span>-&gt;<span class="tok-f">validate</span>(
+    [<span class="tok-s">&#039;startsAt&#039;</span> =&gt; <span class="tok-v">$request</span>-&gt;<span class="tok-i">post</span>[<span class="tok-s">&#039;startsAt&#039;</span>] ?? <span class="tok-i">null</span>],
+    [<span class="tok-s">&#039;startsAt&#039;</span> =&gt; [<span class="tok-s">&#039;required&#039;</span>, <span class="tok-s">&#039;string&#039;</span>, <span class="tok-s">&#039;date&#039;</span>]],
 );
 
-if (!$errors-&gt;isEmpty()) {
-    // $errors-&gt;all() is field =&gt; list of messages
+<span class="tok-k">if</span> (!<span class="tok-v">$errors</span>-&gt;<span class="tok-f">isEmpty</span>()) {
+    <span class="tok-c">// $errors-&gt;all() is field =&gt; list of messages</span>
 }</code></pre>
 <p><code>Validator</code> is a plain object with no static state. Inject it; the container builds it because it has no constructor arguments.</p>
 <h2 id="rules">Rules <a class="anchor" href="#rules" aria-label="Link to this section">#</a></h2>

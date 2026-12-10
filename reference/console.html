@@ -25,15 +25,15 @@
 </ul>
 <p>Everything else is a command the map discovered. There is no <code>list</code>, no completion, no third command runner: the CLI you have is the CLI your code declares.</p>
 <h2 id="writing-one">Writing one <a class="anchor" href="#writing-one" aria-label="Link to this section">#</a></h2>
-<pre><code>final class BookingReminder implements Command
+<pre><code class="language-php"><span class="tok-k">final</span> <span class="tok-k">class</span> <span class="tok-i">BookingReminder</span> <span class="tok-k">implements</span> <span class="tok-i">Command</span>
 {
-    #[ConsoleCommand(name: &apos;booking:remind&apos;, description: &apos;Queue the reminders&apos;)]
-    public function run(Args $args, Output $output): int
+    <span class="tok-a">#[</span><span class="tok-f">ConsoleCommand</span>(<span class="tok-i">name</span>: <span class="tok-s">&#039;booking:remind&#039;</span>, <span class="tok-i">description</span>: <span class="tok-s">&#039;Queue the reminders&#039;</span>)]
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">run</span>(<span class="tok-i">Args</span> <span class="tok-v">$args</span>, <span class="tok-i">Output</span> <span class="tok-v">$output</span>): <span class="tok-i">int</span>
     {
-        $days = (int) ($args-&gt;option(&apos;days&apos;) ?? &apos;1&apos;);
-        $output-&gt;line(&quot;{$days} day(s)&quot;);
+        <span class="tok-v">$days</span> = (int) (<span class="tok-v">$args</span>-&gt;<span class="tok-f">option</span>(<span class="tok-s">&#039;days&#039;</span>) ?? <span class="tok-s">&#039;1&#039;</span>);
+        <span class="tok-v">$output</span>-&gt;<span class="tok-f">line</span>(&quot;{<span class="tok-v">$days</span>}<span class="tok-s"> day(s)</span>&quot;);
 
-        return 0;
+        <span class="tok-k">return</span> <span class="tok-n">0</span>;
     }
 }</code></pre>
 <p>Then <code>wispr map</code>, and <code>wispr booking:remind --days 3</code> works. The <code>int</code> return is the exit code: 0 for success, anything else for a failure a script can see.</p>

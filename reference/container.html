@@ -17,9 +17,9 @@
 <main>
 <h1 id="container">Container <a class="anchor" href="#container" aria-label="Link to this section">#</a></h1>
 <p>No definitions file, no service providers. The container reads constructor types and builds what it can.</p>
-<pre><code>final class BookingController
+<pre><code class="language-php"><span class="tok-k">final</span> <span class="tok-k">class</span> <span class="tok-i">BookingController</span>
 {
-    public function __construct(private readonly BookingRepository $bookings)
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">__construct</span>(<span class="tok-k">private</span> <span class="tok-k">readonly</span> <span class="tok-i">BookingRepository</span> <span class="tok-v">$bookings</span>)
     {
     }
 }</code></pre>
@@ -27,7 +27,7 @@
 <p>Every constructor parameter must be <strong>class-typed</strong>. A scalar — a string, an int, a path — is refused with a clear message, because a container that guesses a string is a container that wires the wrong path in production.</p>
 <p>An application that needs a configuration value passes it where it creates the object, not through the container.</p>
 <h2 id="ports-and-adapters">Ports and adapters <a class="anchor" href="#ports-and-adapters" aria-label="Link to this section">#</a></h2>
-<pre><code>$container-&gt;bind(Mailer::class, SmtpMailer::class);</code></pre>
+<pre><code class="language-php"><span class="tok-v">$container</span>-&gt;<span class="tok-f">bind</span>(<span class="tok-i">Mailer</span>::<span class="tok-k">class</span>, <span class="tok-i">SmtpMailer</span>::<span class="tok-k">class</span>);</code></pre>
 <p>A handler that asks for <code>Mailer</code> receives <code>SmtpMailer</code>. That is the whole hexagonal story: a domain class depends on an interface, and the front controller picks the adapter. In tests, <code>bind(Mailer::class, FakeMailer::class)</code>.</p>
 <p><code>set($instance, $abstract)</code> registers an existing instance under an interface — that is how the session and the CSRF service reach handlers.</p>
 <h2 id="resolution-order">Resolution order <a class="anchor" href="#resolution-order" aria-label="Link to this section">#</a></h2>

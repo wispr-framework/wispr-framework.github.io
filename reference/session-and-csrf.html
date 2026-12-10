@@ -17,24 +17,24 @@
 <main>
 <h1 id="session-and-csrf">Session and CSRF <a class="anchor" href="#session-and-csrf" aria-label="Link to this section">#</a></h1>
 <h2 id="nothing-happens-until-you-use-it">Nothing happens until you use it <a class="anchor" href="#nothing-happens-until-you-use-it" aria-label="Link to this section">#</a></h2>
-<pre><code>$session = Session::load($_COOKIE[Session::COOKIE] ?? null, new FileStore($root . &apos;/var/sessions&apos;));
-$session-&gt;set(&apos;cart&apos;, $items);
-$session-&gt;save();
+<pre><code class="language-php"><span class="tok-v">$session</span> = <span class="tok-i">Session</span>::<span class="tok-f">load</span>(<span class="tok-v">$_COOKIE</span>[<span class="tok-i">Session</span>::<span class="tok-i">COOKIE</span>] ?? <span class="tok-i">null</span>, <span class="tok-k">new</span> <span class="tok-f">FileStore</span>(<span class="tok-v">$root</span> . <span class="tok-s">&#039;/var/sessions&#039;</span>));
+<span class="tok-v">$session</span>-&gt;<span class="tok-f">set</span>(<span class="tok-s">&#039;cart&#039;</span>, <span class="tok-v">$items</span>);
+<span class="tok-v">$session</span>-&gt;<span class="tok-f">save</span>();
 
-$cookie = $session-&gt;cookie(); // null until the session was actually used</code></pre>
+<span class="tok-v">$cookie</span> = <span class="tok-v">$session</span>-&gt;<span class="tok-f">cookie</span>(); <span class="tok-c">// null until the session was actually used</span></code></pre>
 <p>No file is written and no cookie is emitted for a request that never touches the session. That is deliberate: an earlier kernel started a session on every request, which divided the throughput and left a file behind for every JSON client.</p>
 <h2 id="the-cookie">The cookie <a class="anchor" href="#the-cookie" aria-label="Link to this section">#</a></h2>
 <p><code>Secure</code>, <code>HttpOnly</code>, <code>SameSite=Lax</code>, <code>Path=/</code>. Loosening any of them is an explicit argument, never a global switch.</p>
 <p><code>Secure</code> is on whenever the request is https, and always in production. Over plain http the browser would silently drop the cookie, so the flag follows the transport instead of pretending.</p>
 <h2 id="csrf">CSRF <a class="anchor" href="#csrf" aria-label="Link to this section">#</a></h2>
-<pre><code>$csrf-&gt;guard($request); // called by the front controller, before any handler</code></pre>
+<pre><code class="language-php"><span class="tok-v">$csrf</span>-&gt;<span class="tok-f">guard</span>(<span class="tok-v">$request</span>); <span class="tok-c">// called by the front controller, before any handler</span></code></pre>
 <p>The guard refuses any state-changing request that <strong>arrives with a session cookie</strong> and carries no valid token — in the <code>_token</code> field or the <code>X-CSRF-Token</code> header.</p>
 <p>A request with no session cookie is left alone: a forged form has no session state to reuse, so the JSON API keeps working without a token dance. That is the one rule that makes CSRF both automatic and invisible.</p>
 <p><code>GET /csrf</code> in the demo issues a token and therefore starts the session. A real form embeds <code>$csrf-&gt;field()</code>.</p>
 <h2 id="locking-when-you-need-it">Locking, when you need it <a class="anchor" href="#locking-when-you-need-it" aria-label="Link to this section">#</a></h2>
-<pre><code>$session-&gt;lock();   // exclusive, held for the rest of the request
-// read, compute, write
-$session-&gt;unlock();</code></pre>
+<pre><code class="language-php"><span class="tok-v">$session</span>-&gt;<span class="tok-f">lock</span>();   <span class="tok-c">// exclusive, held for the rest of the request</span>
+<span class="tok-c">// read, compute, write</span>
+<span class="tok-v">$session</span>-&gt;<span class="tok-f">unlock</span>();</code></pre>
 <p>Writes are already atomic, so a lock is not needed to avoid a half-written file. It is needed when a lost update would be a bug: a cart, a counter, a read-modify-write. It is not automatic, because holding it serialises every request of one user — the classic reason AJAX feels slow.</p>
 <h2 id="housekeeping">Housekeeping <a class="anchor" href="#housekeeping" aria-label="Link to this section">#</a></h2>
 <p><code>FileStore::gc()</code> deletes expired sessions, and one write in a hundred runs it. Dead sessions from browsers that never come back are collected without a cron job; lock files older than a day go with them.</p>

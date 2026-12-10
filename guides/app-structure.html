@@ -16,7 +16,7 @@
 </header>
 <main>
 <h1 id="app-structure">App structure <a class="anchor" href="#app-structure" aria-label="Link to this section">#</a></h1>
-<pre><code>myapp/
+<pre><code class="language-text">myapp/
 ├── boot.php                 autoload + scan
 ├── autoload.php             the PSR-4 loader
 ├── app.map.php              compiled, committed
@@ -43,37 +43,37 @@
 </ul>
 <p>The cost is real and accepted: shared things need a home, and <code>app/Shared/</code> becomes a dumping ground unless you decide what may enter it.</p>
 <h2 id="the-two-lists-in-boot-php">The two lists in boot.php <a class="anchor" href="#the-two-lists-in-boot-php" aria-label="Link to this section">#</a></h2>
-<pre><code>return [
-    &apos;autoload&apos; =&gt; [
-        &apos;App\\&apos; =&gt; __DIR__ . &apos;/app/&apos;,
-        &apos;Wispr\\&apos; =&gt; dirname(__DIR__, 2) . &apos;/src/&apos;,
+<pre><code class="language-php"><span class="tok-k">return</span> [
+    <span class="tok-s">&#039;autoload&#039;</span> =&gt; [
+        <span class="tok-s">&#039;App\\&#039;</span> =&gt; __DIR__ . <span class="tok-s">&#039;/app/&#039;</span>,
+        <span class="tok-s">&#039;Wispr\\&#039;</span> =&gt; <span class="tok-f">dirname</span>(__DIR__, <span class="tok-n">2</span>) . <span class="tok-s">&#039;/src/&#039;</span>,
     ],
-    &apos;scan&apos; =&gt; [
-        &apos;App\\&apos; =&gt; __DIR__ . &apos;/app/&apos;,
+    <span class="tok-s">&#039;scan&#039;</span> =&gt; [
+        <span class="tok-s">&#039;App\\&#039;</span> =&gt; __DIR__ . <span class="tok-s">&#039;/app/&#039;</span>,
     ],
 ];</code></pre>
 <p><code>autoload</code> is everything the code may reference. <code>scan</code> is what <code>wispr map</code> reads for attributes: the application only. Keeping the framework out of <code>scan</code> means editing the kernel does not invalidate the application&apos;s map.</p>
 <h2 id="the-front-controller-in-five-steps">The front controller, in five steps <a class="anchor" href="#the-front-controller-in-five-steps" aria-label="Link to this section">#</a></h2>
-<pre><code>$path = (string) parse_url($_SERVER[&apos;REQUEST_URI&apos;] ?? &apos;/&apos;, PHP_URL_PATH);
+<pre><code class="language-php"><span class="tok-v">$path</span> = (string) <span class="tok-f">parse_url</span>(<span class="tok-v">$_SERVER</span>[<span class="tok-s">&#039;REQUEST_URI&#039;</span>] ?? <span class="tok-s">&#039;/&#039;</span>, <span class="tok-i">PHP_URL_PATH</span>);
 
-// 1. a file that exists is handed back to the dev server
-if (is_file(__DIR__ . $path)) {
-    return false;
+<span class="tok-c">// 1. a file that exists is handed back to the dev server</span>
+<span class="tok-k">if</span> (<span class="tok-f">is_file</span>(__DIR__ . <span class="tok-v">$path</span>)) {
+    <span class="tok-k">return</span> <span class="tok-i">false</span>;
 }
 
-require dirname(__DIR__) . &apos;/autoload.php&apos;;
+<span class="tok-k">require</span> <span class="tok-f">dirname</span>(__DIR__) . <span class="tok-s">&#039;/autoload.php&#039;</span>;
 
-// 2. the session, lazily; nothing touches the disk until it is used
-$session = Session::load($_COOKIE[Session::COOKIE] ?? null, new FileStore($root . &apos;/var/sessions&apos;));
+<span class="tok-c">// 2. the session, lazily; nothing touches the disk until it is used</span>
+<span class="tok-v">$session</span> = <span class="tok-i">Session</span>::<span class="tok-f">load</span>(<span class="tok-v">$_COOKIE</span>[<span class="tok-i">Session</span>::<span class="tok-i">COOKIE</span>] ?? <span class="tok-i">null</span>, <span class="tok-k">new</span> <span class="tok-f">FileStore</span>(<span class="tok-v">$root</span> . <span class="tok-s">&#039;/var/sessions&#039;</span>));
 
-// 3. CSRF, before any handler, so no route can forget it
-(new Csrf($session))-&gt;guard($request);
+<span class="tok-c">// 3. CSRF, before any handler, so no route can forget it</span>
+(<span class="tok-k">new</span> <span class="tok-f">Csrf</span>(<span class="tok-v">$session</span>))-&gt;<span class="tok-f">guard</span>(<span class="tok-v">$request</span>);
 
-// 4. dev discovers, production reads the committed map and verifies it
-$kernel = Kernel::discover($boot[&apos;scan&apos;]);
+<span class="tok-c">// 4. dev discovers, production reads the committed map and verifies it</span>
+<span class="tok-v">$kernel</span> = <span class="tok-i">Kernel</span>::<span class="tok-f">discover</span>(<span class="tok-v">$boot</span>[<span class="tok-s">&#039;scan&#039;</span>]);
 
-// 5. handle, save, send
-$kernel-&gt;handle($request)-&gt;send();</code></pre>
+<span class="tok-c">// 5. handle, save, send</span>
+<span class="tok-v">$kernel</span>-&gt;<span class="tok-f">handle</span>(<span class="tok-v">$request</span>)-&gt;<span class="tok-f">send</span>();</code></pre>
 <p>That is the whole wiring. There is no bootstrap class, no service provider list, no configuration file to learn.</p>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>

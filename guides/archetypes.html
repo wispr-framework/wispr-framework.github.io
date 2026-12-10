@@ -17,7 +17,7 @@
 <main>
 <h1 id="archetypes">Archetypes <a class="anchor" href="#archetypes" aria-label="Link to this section">#</a></h1>
 <p>An archetype is a complete application, published as a Composer project. Start one with <code>wispr new</code>, a guarded shorthand for <code>composer create-project</code>:</p>
-<pre><code>wispr new blog ../my-blog</code></pre>
+<pre><code class="language-bash">wispr new blog ../my-blog</code></pre>
 <p>The archetypes are the folders under <code>apps/</code> in this repository, published as packages with the same contents. There is no generator and no template variable: what Composer downloads is what you can read here.</p>
 <h2 id="the-three-archetypes">The three archetypes <a class="anchor" href="#the-three-archetypes" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap"><table><thead><tr><th>Archetype</th><th>Package</th><th>Shape</th><th>What it demonstrates</th></tr></thead><tbody><tr><td><code>blank</code></td><td><code>wispr/app</code></td><td>HTML pages, one feature folder</td><td>The blank/default app (<code>apps/reference/</code>): a route, a Latte template, a form with session and CSRF. Start here for a site.</td></tr><tr><td><code>api</code></td><td><code>wispr/api</code></td><td>JSON only, stateless</td><td>A JSON API with no session and no CSRF: health probe, a collection, validation, 201 and 422 responses.</td></tr><tr><td><code>blog</code></td><td><code>wispr/blog</code></td><td>HTML pages + SQLite</td><td>A small publishing app on <code>wispr/database</code>: migrations, a repository, escaped HTML, a 404 domain error.</td></tr></tbody></table></div>
@@ -25,13 +25,13 @@
 <h2 id="installing-one">Installing one <a class="anchor" href="#installing-one" aria-label="Link to this section">#</a></h2>
 <p>Each archetype has two equivalent commands: <code>wispr new</code>, and the Composer call it wraps. Both create a project in a directory that must not exist yet, or must be empty.</p>
 <p><strong>Blank — a site with pages, a session and a form.</strong></p>
-<pre><code>wispr new blank my-app
+<pre><code class="language-bash">wispr new blank my-app
 composer create-project wispr/app my-app --stability=alpha</code></pre>
 <p><strong>API — a stateless JSON API, no session and no CSRF.</strong></p>
-<pre><code>wispr new api my-api
+<pre><code class="language-bash">wispr new api my-api
 composer create-project wispr/api my-api --stability=alpha</code></pre>
 <p><strong>Blog — pages over SQLite, migrations included.</strong></p>
-<pre><code>wispr new blog my-blog
+<pre><code class="language-bash">wispr new blog my-blog
 composer create-project wispr/blog my-blog --stability=alpha</code></pre>
 <p><code>--stability=alpha</code> lasts as long as there is no stable release: the archetypes are pre-releases, and Composer refuses one by default. <code>wispr new</code> passes it for you. Each project&apos;s <code>post-create-project-cmd</code> runs <code>bin/wispr map</code>, and the blog also runs <code>bin/wispr db:migrate</code>, so the map and the database exist before the first request.</p>
 <p><code>wispr new</code> refuses a missing argument, an unknown archetype, a directory that already holds files, and any path that resolves outside the working directory. A typo cannot quietly produce a blank project.</p>
@@ -44,7 +44,7 @@ composer create-project wispr/blog my-blog --stability=alpha</code></pre>
 <p>If you need pages <em>and</em> a database, start from the blog and add the reference app&apos;s session and CSRF to its front controller.</p>
 <h2 id="running-one-from-the-workshop">Running one from the workshop <a class="anchor" href="#running-one-from-the-workshop" aria-label="Link to this section">#</a></h2>
 <p>Inside this repository the apps boot from <code>src/</code> and <code>packages/</code> directly, with no install step. Each README says what its archetype demonstrates:</p>
-<pre><code>php8.6 apps/api/bin/wispr map
+<pre><code class="language-bash">php8.6 apps/api/bin/wispr map
 php8.6 apps/api/bin/wispr serve 127.0.0.1:8081
 
 php8.6 apps/blog/bin/wispr map

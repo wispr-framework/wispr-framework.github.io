@@ -17,9 +17,9 @@
 <main>
 <h1 id="testing">Testing <a class="anchor" href="#testing" aria-label="Link to this section">#</a></h1>
 <p><code>wispr/testing</code> sends requests through the kernel without a web server. It boots the application the same way <code>public/index.php</code> does, dispatches through the same <code>Kernel</code>, and carries the session cookie from one response to the next, so the CSRF flow a browser performs is a plain test.</p>
-<pre><code>$app = new TestApp(__DIR__ . &apos;/..&apos;);
+<pre><code class="language-php"><span class="tok-v">$app</span> = <span class="tok-k">new</span> <span class="tok-f">TestApp</span>(__DIR__ . <span class="tok-s">&#039;/..&#039;</span>);
 
-$app-&gt;get(&apos;/&apos;)-&gt;assertStatus(200);</code></pre>
+<span class="tok-v">$app</span>-&gt;<span class="tok-f">get</span>(<span class="tok-s">&#039;/&#039;</span>)-&gt;<span class="tok-f">assertStatus</span>(<span class="tok-n">200</span>);</code></pre>
 <h2 id="why-an-in-process-client">Why an in-process client <a class="anchor" href="#why-an-in-process-client" aria-label="Link to this section">#</a></h2>
 <p>A test that shells out to <code>php -S</code> pays for a port, a process, a readiness check and a teardown. At that point nobody runs it on every save, and the failures it would have caught arrive in production instead.</p>
 <p>This client removes the server, not the fidelity:</p>
@@ -31,7 +31,7 @@ $app-&gt;get(&apos;/&apos;)-&gt;assertStatus(200);</code></pre>
 </ul>
 <h2 id="the-api-in-short">The API in short <a class="anchor" href="#the-api-in-short" aria-label="Link to this section">#</a></h2>
 <h3 id="testapp">TestApp <a class="anchor" href="#testapp" aria-label="Link to this section">#</a></h3>
-<pre><code>new TestApp(string $root, ?Container $container = null, array $options = []);</code></pre>
+<pre><code class="language-php"><span class="tok-k">new</span> <span class="tok-f">TestApp</span>(<span class="tok-i">string</span> <span class="tok-v">$root</span>, ?<span class="tok-i">Container</span> <span class="tok-v">$container</span> = <span class="tok-i">null</span>, <span class="tok-k">array</span> <span class="tok-v">$options</span> = []);</code></pre>
 <p><code>$root</code> holds <code>boot.php</code> and <code>app.map.php</code>. <code>$container</code> is where application services are bound; the client adds the request&apos;s <code>Session</code> and <code>Csrf</code> to it. Options:</p>
 <div class="table-wrap"><table><thead><tr><th>Option</th><th>Default</th><th>Effect</th></tr></thead><tbody><tr><td><code>discover</code></td><td><code>false</code></td><td>compile the sources at boot instead of reading <code>app.map.php</code></td></tr><tr><td><code>verbose</code></td><td><code>true</code></td><td>include the exception detail in rendered 5xx bodies</td></tr></tbody></table></div>
 <p>Requests:</p>
@@ -41,42 +41,42 @@ $app-&gt;get(&apos;/&apos;)-&gt;assertStatus(200);</code></pre>
 <div class="table-wrap"><table><thead><tr><th>Method</th><th>Result</th></tr></thead><tbody><tr><td><code>status()</code></td><td><code>int</code></td></tr><tr><td><code>body()</code></td><td><code>string</code></td></tr><tr><td><code>json()</code></td><td><code>mixed</code>; decoded array, throws <code>RuntimeException</code> when the body is not JSON</td></tr><tr><td><code>header(string $name)</code></td><td><code>?string</code>, case-insensitive</td></tr><tr><td><code>location()</code></td><td><code>?string</code>, the <code>Location</code> header</td></tr><tr><td><code>assertStatus(int $code)</code></td><td><code>self</code>; throws <code>RuntimeException</code> naming the expected status, the actual one and a body excerpt</td></tr></tbody></table></div>
 <h2 id="a-complete-csrf-round-trip">A complete CSRF round trip <a class="anchor" href="#a-complete-csrf-round-trip" aria-label="Link to this section">#</a></h2>
 <p>The page renders <code>$csrf-&gt;field()</code>; the test reads the token out of the HTML and posts it back with the same client. This is the whole flow, no mocks:</p>
-<pre><code>&lt;?php
+<pre><code class="language-php">&lt;?<span class="tok-i">php</span>
 
-declare(strict_types=1);
+<span class="tok-k">declare</span>(<span class="tok-i">strict_types</span>=<span class="tok-n">1</span>);
 
-use Wispr\Testing\TestApp;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Testing\TestApp</span>;
 
-require __DIR__ . &apos;/../vendor/autoload.php&apos;;
+<span class="tok-k">require</span> __DIR__ . <span class="tok-s">&#039;/../vendor/autoload.php&#039;</span>;
 
-$app = new TestApp(dirname(__DIR__));
+<span class="tok-v">$app</span> = <span class="tok-k">new</span> <span class="tok-f">TestApp</span>(<span class="tok-f">dirname</span>(__DIR__));
 
-$page = $app-&gt;get(&apos;/&apos;)-&gt;assertStatus(200);
+<span class="tok-v">$page</span> = <span class="tok-v">$app</span>-&gt;<span class="tok-f">get</span>(<span class="tok-s">&#039;/&#039;</span>)-&gt;<span class="tok-f">assertStatus</span>(<span class="tok-n">200</span>);
 
-preg_match(&apos;/name=&quot;_csrf_token&quot; value=&quot;([a-f0-9]{64})&quot;/&apos;, $page-&gt;body(), $matches);
-$token = $matches[1] ?? throw new RuntimeException(&apos;The page rendered no CSRF field.&apos;);
+<span class="tok-f">preg_match</span>(<span class="tok-s">&#039;/name=&quot;_csrf_token&quot; value=&quot;([a-f0-9]{64})&quot;/&#039;</span>, <span class="tok-v">$page</span>-&gt;<span class="tok-f">body</span>(), <span class="tok-v">$matches</span>);
+<span class="tok-v">$token</span> = <span class="tok-v">$matches</span>[<span class="tok-n">1</span>] ?? <span class="tok-k">throw</span> <span class="tok-k">new</span> <span class="tok-f">RuntimeException</span>(<span class="tok-s">&#039;The page rendered no CSRF field.&#039;</span>);
 
-$posted = $app-&gt;post(&apos;/contact&apos;, [
-    &apos;_csrf_token&apos; =&gt; $token,
-    &apos;email&apos; =&gt; &apos;ada@example.tld&apos;,
-    &apos;message&apos; =&gt; &apos;A message that is long enough.&apos;,
+<span class="tok-v">$posted</span> = <span class="tok-v">$app</span>-&gt;<span class="tok-f">post</span>(<span class="tok-s">&#039;/contact&#039;</span>, [
+    <span class="tok-s">&#039;_csrf_token&#039;</span> =&gt; <span class="tok-v">$token</span>,
+    <span class="tok-s">&#039;email&#039;</span> =&gt; <span class="tok-s">&#039;ada@example.tld&#039;</span>,
+    <span class="tok-s">&#039;message&#039;</span> =&gt; <span class="tok-s">&#039;A message that is long enough.&#039;</span>,
 ]);
 
-$posted-&gt;assertStatus(303);
+<span class="tok-v">$posted</span>-&gt;<span class="tok-f">assertStatus</span>(<span class="tok-n">303</span>);
 
-if ($posted-&gt;location() !== &apos;/&apos;) {
-    throw new RuntimeException(&apos;The redirect did not point at /.&apos;);
+<span class="tok-k">if</span> (<span class="tok-v">$posted</span>-&gt;<span class="tok-f">location</span>() !== <span class="tok-s">&#039;/&#039;</span>) {
+    <span class="tok-k">throw</span> <span class="tok-k">new</span> <span class="tok-f">RuntimeException</span>(<span class="tok-s">&#039;The redirect did not point at /.&#039;</span>);
 }
 
-$after = $app-&gt;get(&apos;/&apos;);
+<span class="tok-v">$after</span> = <span class="tok-v">$app</span>-&gt;<span class="tok-f">get</span>(<span class="tok-s">&#039;/&#039;</span>);
 
-if (!str_contains($after-&gt;body(), &apos;Thanks&apos;)) {
-    throw new RuntimeException(&apos;The flash did not survive the redirect.&apos;);
+<span class="tok-k">if</span> (!<span class="tok-f">str_contains</span>(<span class="tok-v">$after</span>-&gt;<span class="tok-f">body</span>(), <span class="tok-s">&#039;Thanks&#039;</span>)) {
+    <span class="tok-k">throw</span> <span class="tok-k">new</span> <span class="tok-f">RuntimeException</span>(<span class="tok-s">&#039;The flash did not survive the redirect.&#039;</span>);
 }</code></pre>
 <p>Two properties are covered by that one test and cannot be covered by calling the handler directly: the guard accepts a real session token, and the session that issued it is the session that reads the flash.</p>
 <p>A JSON route is read with <code>json()</code>:</p>
-<pre><code>$data = $app-&gt;get(&apos;/api/ping&apos;)-&gt;assertStatus(200)-&gt;json();
-$data[&apos;status&apos;]; // &apos;ok&apos;</code></pre>
+<pre><code class="language-php"><span class="tok-v">$data</span> = <span class="tok-v">$app</span>-&gt;<span class="tok-f">get</span>(<span class="tok-s">&#039;/api/ping&#039;</span>)-&gt;<span class="tok-f">assertStatus</span>(<span class="tok-n">200</span>)-&gt;<span class="tok-f">json</span>();
+<span class="tok-v">$data</span>[<span class="tok-s">&#039;status&#039;</span>]; <span class="tok-c">// &#039;ok&#039;</span></code></pre>
 <p><code>json()</code> throws when the body is HTML. That is deliberate: a typo in <code>Accept</code>, or a route that started returning an error page, fails at the assertion instead of returning <code>null</code> into the rest of the test.</p>
 <h2 id="what-it-deliberately-does-not-do">What it deliberately does not do <a class="anchor" href="#what-it-deliberately-does-not-do" aria-label="Link to this section">#</a></h2>
 <ul>

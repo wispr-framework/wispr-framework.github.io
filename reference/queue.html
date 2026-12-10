@@ -17,67 +17,67 @@
 <main>
 <h1 id="queue">Queue <a class="anchor" href="#queue" aria-label="Link to this section">#</a></h1>
 <p><code>wispr/queue</code> is an optional package for work that must not happen inside the request that caused it: sending a welcome mail, rendering a thumbnail, calling a slow third party. One table, one worker, two storages.</p>
-<pre><code>$storage-&gt;push(&apos;mail.welcome&apos;, [&apos;to&apos; =&gt; &apos;ada@example.com&apos;]);
+<pre><code class="language-php"><span class="tok-v">$storage</span>-&gt;<span class="tok-f">push</span>(<span class="tok-s">&#039;mail.welcome&#039;</span>, [<span class="tok-s">&#039;to&#039;</span> =&gt; <span class="tok-s">&#039;ada@example.com&#039;</span>]);
 
-// later, from a console command or cron
-(new Worker($storage, $handlers))-&gt;work(25);</code></pre>
+<span class="tok-c">// later, from a console command or cron</span>
+(<span class="tok-k">new</span> <span class="tok-f">Worker</span>(<span class="tok-v">$storage</span>, <span class="tok-v">$handlers</span>))-&gt;<span class="tok-f">work</span>(<span class="tok-n">25</span>);</code></pre>
 <p>The PDO storage writes into a <code>jobs</code> table. The in-memory storage keeps the same jobs in a PHP array, for tests and for a single-request demo.</p>
 <h2 id="why-a-queue">Why a queue <a class="anchor" href="#why-a-queue" aria-label="Link to this section">#</a></h2>
 <p>A request has a budget measured in milliseconds. An SMTP server that takes eight seconds is not an error the user can do anything about, but it is eight seconds they wait for. A queue turns that wait into a row and returns.</p>
 <p>The other half is scheduling. A reminder that must go out tomorrow has nowhere to wait inside a request-scoped process: a queue row with <code>available_at</code> is where it waits, and a worker run by cron is what picks it up.</p>
-<pre><code>$storage-&gt;push(&apos;mail.reminder&apos;, [&apos;booking&apos; =&gt; 1042], delaySeconds: 86400);</code></pre>
+<pre><code class="language-php"><span class="tok-v">$storage</span>-&gt;<span class="tok-f">push</span>(<span class="tok-s">&#039;mail.reminder&#039;</span>, [<span class="tok-s">&#039;booking&#039;</span> =&gt; <span class="tok-n">1042</span>], <span class="tok-i">delaySeconds</span>: <span class="tok-n">86400</span>);</code></pre>
 <h2 id="a-deliberate-boundary-pdo-not-wispr-database">A deliberate boundary: PDO, not <code>wispr/database</code> <a class="anchor" href="#a-deliberate-boundary-pdo-not-wispr-database" aria-label="Link to this section">#</a></h2>
 <p>The queue talks to PDO directly. It does not require <code>wispr/database</code>, does not import its <code>Connection</code>, and does its own driver dispatch and DDL.</p>
 <p>That is the point. A worker is a long-running command that may run on a box where the application&apos;s database package is not installed; making the queue depend on it would make the dependency graph a web. <code>wispr/database</code> is still the natural way to build the rest of the app, and passing its <code>pdo()</code> into <code>PdoStorage</code> is supported — the queue just never asks for the package.</p>
 <h2 id="install">Install <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
-<pre><code>composer require wispr/queue</code></pre>
+<pre><code class="language-bash">composer require wispr/queue</code></pre>
 <p>The package has no runtime dependency beyond PHP and PDO. The matching PDO driver (<code>pdo_sqlite</code>, <code>pdo_mysql</code>, <code>pdo_pgsql</code>) must be enabled.</p>
 <h2 id="api">API <a class="anchor" href="#api" aria-label="Link to this section">#</a></h2>
 <h3 id="job">Job <a class="anchor" href="#job" aria-label="Link to this section">#</a></h3>
 <p>An immutable value, always produced by <code>reserve()</code>; <code>id()</code> is null only for a job an application constructed itself.</p>
-<pre><code>$job-&gt;id();          // ?int
-$job-&gt;name();        // string
-$job-&gt;payload();     // array&lt;string, mixed&gt;
-$job-&gt;attempts();    // int, the attempt currently running, starting at 1
-$job-&gt;maxAttempts(); // int
-$job-&gt;queue();       // string</code></pre>
+<pre><code class="language-php"><span class="tok-v">$job</span>-&gt;<span class="tok-f">id</span>();          <span class="tok-c">// ?int</span>
+<span class="tok-v">$job</span>-&gt;<span class="tok-f">name</span>();        <span class="tok-c">// string</span>
+<span class="tok-v">$job</span>-&gt;<span class="tok-f">payload</span>();     <span class="tok-c">// array&lt;string, mixed&gt;</span>
+<span class="tok-v">$job</span>-&gt;<span class="tok-f">attempts</span>();    <span class="tok-c">// int, the attempt currently running, starting at 1</span>
+<span class="tok-v">$job</span>-&gt;<span class="tok-f">maxAttempts</span>(); <span class="tok-c">// int</span>
+<span class="tok-v">$job</span>-&gt;<span class="tok-f">queue</span>();       <span class="tok-c">// string</span></code></pre>
 <h3 id="storage">Storage <a class="anchor" href="#storage" aria-label="Link to this section">#</a></h3>
-<pre><code>interface Storage
+<pre><code class="language-php"><span class="tok-k">interface</span> <span class="tok-i">Storage</span>
 {
-    public function push(
-        string $name,
-        array $payload,
-        int $delaySeconds = 0,
-        string $queue = &apos;default&apos;,
-        int $maxAttempts = 3,
-    ): string;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">push</span>(
+        <span class="tok-i">string</span> <span class="tok-v">$name</span>,
+        <span class="tok-k">array</span> <span class="tok-v">$payload</span>,
+        <span class="tok-i">int</span> <span class="tok-v">$delaySeconds</span> = <span class="tok-n">0</span>,
+        <span class="tok-i">string</span> <span class="tok-v">$queue</span> = <span class="tok-s">&#039;default&#039;</span>,
+        <span class="tok-i">int</span> <span class="tok-v">$maxAttempts</span> = <span class="tok-n">3</span>,
+    ): <span class="tok-i">string</span>;
 
-    public function reserve(string $queue = &apos;default&apos;): ?Job;
-    public function ack(Job $job): void;
-    public function fail(Job $job, string $reason): void;
-    public function release(Job $job, int $delaySeconds = 0): void;
-    public function size(string $queue = &apos;default&apos;): int;
-    public function purge(string $queue = &apos;default&apos;): int;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">reserve</span>(<span class="tok-i">string</span> <span class="tok-v">$queue</span> = <span class="tok-s">&#039;default&#039;</span>): ?<span class="tok-i">Job</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">ack</span>(<span class="tok-i">Job</span> <span class="tok-v">$job</span>): <span class="tok-i">void</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">fail</span>(<span class="tok-i">Job</span> <span class="tok-v">$job</span>, <span class="tok-i">string</span> <span class="tok-v">$reason</span>): <span class="tok-i">void</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">release</span>(<span class="tok-i">Job</span> <span class="tok-v">$job</span>, <span class="tok-i">int</span> <span class="tok-v">$delaySeconds</span> = <span class="tok-n">0</span>): <span class="tok-i">void</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">size</span>(<span class="tok-i">string</span> <span class="tok-v">$queue</span> = <span class="tok-s">&#039;default&#039;</span>): <span class="tok-i">int</span>;
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">purge</span>(<span class="tok-i">string</span> <span class="tok-v">$queue</span> = <span class="tok-s">&#039;default&#039;</span>): <span class="tok-i">int</span>;
 }</code></pre>
 <div class="table-wrap"><table><thead><tr><th>Method</th><th>What it does</th></tr></thead><tbody><tr><td><code>push()</code></td><td>Stores a job and returns its id as a string; <code>delaySeconds</code> postpones availability, <code>queue</code> picks a lane, <code>maxAttempts</code> bounds retries</td></tr><tr><td><code>reserve()</code></td><td>Claims the oldest available job, increments its attempt count, or returns null</td></tr><tr><td><code>ack()</code></td><td>Deletes a finished job</td></tr><tr><td><code>fail()</code></td><td>Marks a job permanently failed and records the reason</td></tr><tr><td><code>release()</code></td><td>Puts a reserved job back, available after <code>delaySeconds</code></td></tr><tr><td><code>size()</code></td><td>Counts jobs a worker could reserve now: not reserved, not failed, delay elapsed</td></tr><tr><td><code>purge()</code></td><td>Deletes every job in a queue, failed ones included, and returns the count</td></tr></tbody></table></div>
 <p><code>queue</code> is just a string on the row. <code>mail</code>, <code>images</code> and <code>default</code> share one table and one schema; a worker selects the lane it drains:</p>
-<pre><code>$worker-&gt;work(25, &apos;mails&apos;);</code></pre>
+<pre><code class="language-php"><span class="tok-v">$worker</span>-&gt;<span class="tok-f">work</span>(<span class="tok-n">25</span>, <span class="tok-s">&#039;mails&#039;</span>);</code></pre>
 <p>Job names are 1–190 characters. Queue names are 1–64 letters, digits, dots, dashes or underscores. A payload must be JSON-representable: scalars, null and arrays of those. A resource cannot be encoded and <code>push()</code> refuses it; an object is reduced to its public properties, so pass a plain array when the payload has to arrive unchanged.</p>
 <h3 id="pdostorage">PdoStorage <a class="anchor" href="#pdostorage" aria-label="Link to this section">#</a></h3>
-<pre><code>$pdo = new PDO(&apos;sqlite:&apos; . __DIR__ . &apos;/storage/app.sqlite&apos;);
-$storage = new PdoStorage($pdo);           // table: &apos;jobs&apos; by default
-$storage-&gt;migrate();                       // CREATE TABLE + index, safe to re-run</code></pre>
+<pre><code class="language-php"><span class="tok-v">$pdo</span> = <span class="tok-k">new</span> <span class="tok-f">PDO</span>(<span class="tok-s">&#039;sqlite:&#039;</span> . __DIR__ . <span class="tok-s">&#039;/storage/app.sqlite&#039;</span>);
+<span class="tok-v">$storage</span> = <span class="tok-k">new</span> <span class="tok-f">PdoStorage</span>(<span class="tok-v">$pdo</span>);           <span class="tok-c">// table: &#039;jobs&#039; by default</span>
+<span class="tok-v">$storage</span>-&gt;<span class="tok-f">migrate</span>();                       <span class="tok-c">// CREATE TABLE + index, safe to re-run</span></code></pre>
 <p><code>migrate()</code> creates:</p>
 <div class="table-wrap"><table><thead><tr><th>Column</th><th>Type</th><th>Meaning</th></tr></thead><tbody><tr><td><code>id</code></td><td>auto-increment integer</td><td>the job id</td></tr><tr><td><code>name</code></td><td>text</td><td>the handler key</td></tr><tr><td><code>payload</code></td><td>text</td><td>the JSON payload</td></tr><tr><td><code>queue</code></td><td>text</td><td>the lane, <code>default</code> by default</td></tr><tr><td><code>attempts</code></td><td>integer</td><td>reservations so far</td></tr><tr><td><code>max_attempts</code></td><td>integer</td><td>the retry budget</td></tr><tr><td><code>available_at</code></td><td>integer</td><td>Unix time before which the job is invisible</td></tr><tr><td><code>reserved_at</code></td><td>integer, nullable</td><td>when a worker claimed it</td></tr><tr><td><code>failed_at</code></td><td>integer, nullable</td><td>when it was given up on</td></tr><tr><td><code>last_error</code></td><td>text, nullable</td><td>the handler&apos;s message, or the missing-handler reason</td></tr></tbody></table></div>
 <p>The table name is checked against <code>^[A-Za-z_][A-Za-z0-9_]*$</code> and quoted per driver. It is the only caller-supplied identifier in the package; every value is bound.</p>
 <h3 id="inmemorystorage">InMemoryStorage <a class="anchor" href="#inmemorystorage" aria-label="Link to this section">#</a></h3>
-<pre><code>$storage = new InMemoryStorage();</code></pre>
+<pre><code class="language-php"><span class="tok-v">$storage</span> = <span class="tok-k">new</span> <span class="tok-f">InMemoryStorage</span>();</code></pre>
 <p>Same contract, same behaviour, no database. Use it in a test or when a script must queue and drain work before the response. Nothing survives the process; that is what <code>PdoStorage</code> is for.</p>
 <h3 id="worker">Worker <a class="anchor" href="#worker" aria-label="Link to this section">#</a></h3>
-<pre><code>$worker = new Worker($storage, $handlers, $onFailure);
+<pre><code class="language-php"><span class="tok-v">$worker</span> = <span class="tok-k">new</span> <span class="tok-f">Worker</span>(<span class="tok-v">$storage</span>, <span class="tok-v">$handlers</span>, <span class="tok-v">$onFailure</span>);
 
-$ran = $worker-&gt;work(25);          // default queue
-$ran = $worker-&gt;work(25, &apos;mails&apos;); // one lane</code></pre>
+<span class="tok-v">$ran</span> = <span class="tok-v">$worker</span>-&gt;<span class="tok-f">work</span>(<span class="tok-n">25</span>);          <span class="tok-c">// default queue</span>
+<span class="tok-v">$ran</span> = <span class="tok-v">$worker</span>-&gt;<span class="tok-f">work</span>(<span class="tok-n">25</span>, <span class="tok-s">&#039;mails&#039;</span>); <span class="tok-c">// one lane</span></code></pre>
 <p><code>$handlers</code> maps a job name to <code>callable(array $payload): void</code>. <code>work()</code> pulls and runs at most <code>$maxJobs</code> jobs, oldest first, and returns how many it pulled — a retry counts again. It has no clock and no loop of its own: a command calls it once, cron calls the command, the process exits.</p>
 <p>The failure rules:</p>
 <ul>
@@ -91,72 +91,72 @@ $ran = $worker-&gt;work(25, &apos;mails&apos;); // one lane</code></pre>
 <h2 id="a-complete-example">A complete example <a class="anchor" href="#a-complete-example" aria-label="Link to this section">#</a></h2>
 <p>Two pieces: the command that drains the queue, and the handler it runs.</p>
 <p><code>app/Queue/WorkQueue.php</code>:</p>
-<pre><code>&lt;?php
+<pre><code class="language-php">&lt;?<span class="tok-i">php</span>
 
-declare(strict_types=1);
+<span class="tok-k">declare</span>(<span class="tok-i">strict_types</span>=<span class="tok-n">1</span>);
 
-namespace App\Queue;
+<span class="tok-k">namespace</span> <span class="tok-i">App\Queue</span>;
 
-use PDO;
-use Wispr\Console\Args;
-use Wispr\Console\Command;
-use Wispr\Console\Output;
-use Wispr\Mail\MailerFactory;
-use Wispr\Mail\Message;
-use Wispr\Map\ConsoleCommand;
-use Wispr\Queue\JobFailed;
-use Wispr\Queue\Storage\PdoStorage;
-use Wispr\Queue\Worker;
+<span class="tok-k">use</span> <span class="tok-i">PDO</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Console\Args</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Console\Command</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Console\Output</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Mail\MailerFactory</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Mail\Message</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Map\ConsoleCommand</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Queue\JobFailed</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Queue\Storage\PdoStorage</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Queue\Worker</span>;
 
-final class WorkQueue implements Command
+<span class="tok-k">final</span> <span class="tok-k">class</span> <span class="tok-i">WorkQueue</span> <span class="tok-k">implements</span> <span class="tok-i">Command</span>
 {
-    #[ConsoleCommand(name: &apos;queue:work&apos;, description: &apos;Run queued jobs&apos;)]
-    public function run(Args $args, Output $output): int
+    <span class="tok-a">#[</span><span class="tok-f">ConsoleCommand</span>(<span class="tok-i">name</span>: <span class="tok-s">&#039;queue:work&#039;</span>, <span class="tok-i">description</span>: <span class="tok-s">&#039;Run queued jobs&#039;</span>)]
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">run</span>(<span class="tok-i">Args</span> <span class="tok-v">$args</span>, <span class="tok-i">Output</span> <span class="tok-v">$output</span>): <span class="tok-i">int</span>
     {
-        $pdo = new PDO(&apos;sqlite:&apos; . __DIR__ . &apos;/../../storage/app.sqlite&apos;);
-        $storage = new PdoStorage($pdo);
-        $storage-&gt;migrate();
+        <span class="tok-v">$pdo</span> = <span class="tok-k">new</span> <span class="tok-f">PDO</span>(<span class="tok-s">&#039;sqlite:&#039;</span> . __DIR__ . <span class="tok-s">&#039;/../../storage/app.sqlite&#039;</span>);
+        <span class="tok-v">$storage</span> = <span class="tok-k">new</span> <span class="tok-f">PdoStorage</span>(<span class="tok-v">$pdo</span>);
+        <span class="tok-v">$storage</span>-&gt;<span class="tok-f">migrate</span>();
 
-        $worker = new Worker(
-            $storage,
+        <span class="tok-v">$worker</span> = <span class="tok-k">new</span> <span class="tok-f">Worker</span>(
+            <span class="tok-v">$storage</span>,
             [
-                &apos;mail.welcome&apos; =&gt; static function (array $payload): void {
-                    MailerFactory::log(__DIR__ . &apos;/../../storage/logs/mail.log&apos;)-&gt;send(
-                        (new Message())
-                            -&gt;to((string) $payload[&apos;to&apos;])
-                            -&gt;from(&apos;bookings@example.com&apos;, &apos;Bookings&apos;)
-                            -&gt;subject(&apos;Your booking&apos;)
-                            -&gt;text(&apos;Two seats on 10 December.&apos;),
+                <span class="tok-s">&#039;mail.welcome&#039;</span> =&gt; <span class="tok-k">static</span> <span class="tok-k">function</span> (<span class="tok-k">array</span> <span class="tok-v">$payload</span>): <span class="tok-i">void</span> {
+                    <span class="tok-i">MailerFactory</span>::<span class="tok-f">log</span>(__DIR__ . <span class="tok-s">&#039;/../../storage/logs/mail.log&#039;</span>)-&gt;<span class="tok-f">send</span>(
+                        (<span class="tok-k">new</span> <span class="tok-f">Message</span>())
+                            -&gt;<span class="tok-f">to</span>((string) <span class="tok-v">$payload</span>[<span class="tok-s">&#039;to&#039;</span>])
+                            -&gt;<span class="tok-f">from</span>(<span class="tok-s">&#039;bookings@example.com&#039;</span>, <span class="tok-s">&#039;Bookings&#039;</span>)
+                            -&gt;<span class="tok-f">subject</span>(<span class="tok-s">&#039;Your booking&#039;</span>)
+                            -&gt;<span class="tok-f">text</span>(<span class="tok-s">&#039;Two seats on 10 December.&#039;</span>),
                     );
                 },
             ],
-            static function (JobFailed $failed) use ($output): void {
-                $output-&gt;error(sprintf(&apos;job %s failed: %s&apos;, $failed-&gt;job-&gt;name(), $failed-&gt;reason));
+            <span class="tok-k">static</span> <span class="tok-k">function</span> (<span class="tok-i">JobFailed</span> <span class="tok-v">$failed</span>) <span class="tok-k">use</span> (<span class="tok-v">$output</span>): <span class="tok-i">void</span> {
+                <span class="tok-v">$output</span>-&gt;<span class="tok-f">error</span>(<span class="tok-f">sprintf</span>(<span class="tok-s">&#039;job %s failed: %s&#039;</span>, <span class="tok-v">$failed</span>-&gt;<span class="tok-i">job</span>-&gt;<span class="tok-f">name</span>(), <span class="tok-v">$failed</span>-&gt;<span class="tok-i">reason</span>));
             },
         );
 
-        $ran = $worker-&gt;work((int) ($args-&gt;option(&apos;max&apos;) ?? &apos;25&apos;));
-        $output-&gt;line(&quot;{$ran} job(s) run&quot;);
+        <span class="tok-v">$ran</span> = <span class="tok-v">$worker</span>-&gt;<span class="tok-f">work</span>((int) (<span class="tok-v">$args</span>-&gt;<span class="tok-f">option</span>(<span class="tok-s">&#039;max&#039;</span>) ?? <span class="tok-s">&#039;25&#039;</span>));
+        <span class="tok-v">$output</span>-&gt;<span class="tok-f">line</span>(&quot;{<span class="tok-v">$ran</span>}<span class="tok-s"> job(s) run</span>&quot;);
 
-        return 0;
+        <span class="tok-k">return</span> <span class="tok-n">0</span>;
     }
 }</code></pre>
 <p>The request that creates the account pushes the job instead of sending the mail:</p>
-<pre><code>$storage = new PdoStorage(new PDO(&apos;sqlite:&apos; . __DIR__ . &apos;/../storage/app.sqlite&apos;));
-$storage-&gt;push(&apos;mail.welcome&apos;, [&apos;to&apos; =&gt; $user-&gt;email], 0, &apos;default&apos;);</code></pre>
+<pre><code class="language-php"><span class="tok-v">$storage</span> = <span class="tok-k">new</span> <span class="tok-f">PdoStorage</span>(<span class="tok-k">new</span> <span class="tok-f">PDO</span>(<span class="tok-s">&#039;sqlite:&#039;</span> . __DIR__ . <span class="tok-s">&#039;/../storage/app.sqlite&#039;</span>));
+<span class="tok-v">$storage</span>-&gt;<span class="tok-f">push</span>(<span class="tok-s">&#039;mail.welcome&#039;</span>, [<span class="tok-s">&#039;to&#039;</span> =&gt; <span class="tok-v">$user</span>-&gt;<span class="tok-i">email</span>], <span class="tok-n">0</span>, <span class="tok-s">&#039;default&#039;</span>);</code></pre>
 <p>Then <code>wispr queue:work --max=50</code> drains a batch. In production cron owns the clock:</p>
-<pre><code>* * * * * cd /srv/app &amp;&amp; php bin/wispr queue:work --max=50 &gt;&gt; storage/logs/queue.log 2&gt;&amp;1</code></pre>
+<pre><code class="language-cron">* * * * * cd /srv/app &amp;&amp; php bin/wispr queue:work --max=50 &gt;&gt; storage/logs/queue.log 2&gt;&amp;1</code></pre>
 <p>Push and worker can also live in one script when the work is small and the response can wait a few milliseconds:</p>
-<pre><code>$storage = new InMemoryStorage();
-$storage-&gt;push(&apos;thumbnail&apos;, [&apos;path&apos; =&gt; &apos;/tmp/upload-1042.jpg&apos;]);
+<pre><code class="language-php"><span class="tok-v">$storage</span> = <span class="tok-k">new</span> <span class="tok-f">InMemoryStorage</span>();
+<span class="tok-v">$storage</span>-&gt;<span class="tok-f">push</span>(<span class="tok-s">&#039;thumbnail&#039;</span>, [<span class="tok-s">&#039;path&#039;</span> =&gt; <span class="tok-s">&#039;/tmp/upload-1042.jpg&#039;</span>]);
 
-$worker = new Worker($storage, [
-    &apos;thumbnail&apos; =&gt; static function (array $payload): void {
-        // ... resize, synchronously, before the response
+<span class="tok-v">$worker</span> = <span class="tok-k">new</span> <span class="tok-f">Worker</span>(<span class="tok-v">$storage</span>, [
+    <span class="tok-s">&#039;thumbnail&#039;</span> =&gt; <span class="tok-k">static</span> <span class="tok-k">function</span> (<span class="tok-k">array</span> <span class="tok-v">$payload</span>): <span class="tok-i">void</span> {
+        <span class="tok-c">// ... resize, synchronously, before the response</span>
     },
 ]);
 
-$worker-&gt;work();</code></pre>
+<span class="tok-v">$worker</span>-&gt;<span class="tok-f">work</span>();</code></pre>
 <h2 id="the-concurrency-guarantee">The concurrency guarantee <a class="anchor" href="#the-concurrency-guarantee" aria-label="Link to this section">#</a></h2>
 <p>Two workers must never run the same job at the same time. The storage makes that true per driver, not by luck:</p>
 <ul>
@@ -164,7 +164,7 @@ $worker-&gt;work();</code></pre>
 <li><strong>MySQL 8.0+ / PostgreSQL 9.5+</strong> — <code>reserve()</code> opens a transaction, selects one candidate with <code>SELECT ... FOR UPDATE SKIP LOCKED</code>, and takes it with a conditional <code>UPDATE ... WHERE id = ? AND reserved_at IS NULL</code> inside the same transaction. A worker skips rows another worker has locked instead of blocking on them. MySQL before 8.0 has no <code>SKIP LOCKED</code>; the storage targets the current LTS.</li>
 </ul>
 <p>What that guarantee does <strong>not</strong> cover: a worker that dies after reserving and before calling <code>ack()</code> or <code>fail()</code>. Its row stays reserved forever, because <code>reserve()</code> never reclaims a reservation on a timer. Delivery is therefore <strong>at-most-once after a crash</strong>: no duplicate run, but no automatic second attempt either. The row is visible — <code>reserved_at</code> is set, <code>failed_at</code> is null — and an operator can requeue it deliberately:</p>
-<pre><code>UPDATE jobs SET reserved_at = NULL WHERE reserved_at IS NOT NULL AND failed_at IS NULL;</code></pre>
+<pre><code class="language-sql"><span class="tok-k">UPDATE</span> jobs <span class="tok-k">SET</span> reserved_at = <span class="tok-k">NULL</span> <span class="tok-k">WHERE</span> reserved_at IS <span class="tok-k">NOT</span> <span class="tok-k">NULL</span> <span class="tok-k">AND</span> failed_at IS <span class="tok-k">NULL</span>;</code></pre>
 <p>There is no visibility timeout and no heartbeat, because adding one changes the contract from &quot;never two workers&quot; to &quot;sometimes two workers, and the handler must be idempotent&quot;. That trade belongs to an application that needs at-least-once, not to this package.</p>
 <p><code>purge()</code> deletes reserved rows too. It is an operator tool, not a cleanup job: never run it while a worker is draining the same queue.</p>
 <h2 id="what-it-deliberately-does-not-do">What it deliberately does not do <a class="anchor" href="#what-it-deliberately-does-not-do" aria-label="Link to this section">#</a></h2>

@@ -18,21 +18,21 @@
 <h1 id="your-first-route">Your first route <a class="anchor" href="#your-first-route" aria-label="Link to this section">#</a></h1>
 <h2 id="1-describe-the-route">1. Describe the route <a class="anchor" href="#1-describe-the-route" aria-label="Link to this section">#</a></h2>
 <p>A controller is a plain class. A route is an attribute on a public method.</p>
-<pre><code>final class BookingController
+<pre><code class="language-php"><span class="tok-k">final</span> <span class="tok-k">class</span> <span class="tok-i">BookingController</span>
 {
-    #[Get(&apos;/bookings/{booking}&apos;)]
-    public function show(BookingRepository $bookings, int $booking): Response
+    <span class="tok-a">#[</span><span class="tok-f">Get</span>(<span class="tok-s">&#039;/bookings/{booking}&#039;</span>)]
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">show</span>(<span class="tok-i">BookingRepository</span> <span class="tok-v">$bookings</span>, <span class="tok-i">int</span> <span class="tok-v">$booking</span>): <span class="tok-i">Response</span>
     {
-        return Response::json($bookings-&gt;find($booking));
+        <span class="tok-k">return</span> <span class="tok-i">Response</span>::<span class="tok-f">json</span>(<span class="tok-v">$bookings</span>-&gt;<span class="tok-f">find</span>(<span class="tok-v">$booking</span>));
     }
 }</code></pre>
 <p>The parameter names in the path <strong>must</strong> match the parameter names in the method. <code>wispr map</code> refuses anything else.</p>
 <h2 id="2-compile-the-map">2. Compile the map <a class="anchor" href="#2-compile-the-map" aria-label="Link to this section">#</a></h2>
-<pre><code>$ wispr map</code></pre>
+<pre><code class="language-text">$ wispr map</code></pre>
 <p>It prints how many routes and commands it wrote. The counts are your app&apos;s, not a fixed number to match.</p>
 <p><code>app.map.php</code> is a normal PHP file. Read it, review it, commit it.</p>
 <h2 id="3-serve">3. Serve <a class="anchor" href="#3-serve" aria-label="Link to this section">#</a></h2>
-<pre><code>$ wispr serve 127.0.0.1:8000
+<pre><code class="language-text">$ wispr serve 127.0.0.1:8000
 $ curl 127.0.0.1:8000/bookings/1</code></pre>
 <h2 id="what-just-happened">What just happened <a class="anchor" href="#what-just-happened" aria-label="Link to this section">#</a></h2>
 <ul>
@@ -41,7 +41,7 @@ $ curl 127.0.0.1:8000/bookings/1</code></pre>
 <li><code>int $booking</code> was cast from the path, and the handler received an integer.</li>
 </ul>
 <p>If the handler throws, the response carries an error code and a fix:</p>
-<pre><code>{&quot;error&quot;: {&quot;code&quot;: &quot;E_BOOKING_NOT_FOUND&quot;, &quot;message&quot;: &quot;...&quot;, &quot;fix&quot;: &quot;List the existing bookings first: GET /bookings.&quot;}}</code></pre>
+<pre><code class="language-json">{<span class="tok-i">&quot;error&quot;</span>: {<span class="tok-i">&quot;code&quot;</span>: <span class="tok-i">&quot;E_BOOKING_NOT_FOUND&quot;</span>, <span class="tok-i">&quot;message&quot;</span>: <span class="tok-i">&quot;...&quot;</span>, <span class="tok-i">&quot;fix&quot;</span>: <span class="tok-i">&quot;List the existing bookings first: GET /bookings.&quot;</span>}}</code></pre>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>
 <footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>

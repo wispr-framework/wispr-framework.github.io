@@ -19,30 +19,30 @@
 <p>The kernel has no view layer, and no engine is privileged. A view is a dependency you add, not a feature you inherit.</p>
 <h2 id="what-our-applications-use">What our applications use <a class="anchor" href="#what-our-applications-use" aria-label="Link to this section">#</a></h2>
 <p>The example and the reference app both use <a href="https://latte.nette.org">Latte</a>. It escapes by context, its templates compile to plain PHP, and it has no runtime dependency of its own. That is a choice about our code, not a rule about yours.</p>
-<pre><code>final class View
+<pre><code class="language-php"><span class="tok-k">final</span> <span class="tok-k">class</span> <span class="tok-i">View</span>
 {
-    private \Latte\Engine $latte;
+    <span class="tok-k">private</span> <span class="tok-i">\Latte\Engine</span> <span class="tok-v">$latte</span>;
 
-    public function __construct(string $directory)
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">__construct</span>(<span class="tok-i">string</span> <span class="tok-v">$directory</span>)
     {
-        $this-&gt;latte = new \Latte\Engine();
-        $this-&gt;latte-&gt;setTempDirectory($directory . &apos;/../var/latte&apos;);
+        <span class="tok-v">$this</span>-&gt;<span class="tok-i">latte</span> = <span class="tok-k">new</span> <span class="tok-i">\Latte\Engine</span>();
+        <span class="tok-v">$this</span>-&gt;<span class="tok-i">latte</span>-&gt;<span class="tok-f">setTempDirectory</span>(<span class="tok-v">$directory</span> . <span class="tok-s">&#039;/../var/latte&#039;</span>);
     }
 
-    /** @param array&lt;string, mixed&gt; $data */
-    public function render(string $template, array $data, int $status = 200): Response
+    <span class="tok-c">/** @param array&lt;string, mixed&gt; $data */</span>
+    <span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">render</span>(<span class="tok-i">string</span> <span class="tok-v">$template</span>, <span class="tok-k">array</span> <span class="tok-v">$data</span>, <span class="tok-i">int</span> <span class="tok-v">$status</span> = <span class="tok-n">200</span>): <span class="tok-i">Response</span>
     {
-        return Response::html($this-&gt;latte-&gt;renderToString($template, $data), $status);
+        <span class="tok-k">return</span> <span class="tok-i">Response</span>::<span class="tok-f">html</span>(<span class="tok-v">$this</span>-&gt;<span class="tok-i">latte</span>-&gt;<span class="tok-f">renderToString</span>(<span class="tok-v">$template</span>, <span class="tok-v">$data</span>), <span class="tok-v">$status</span>);
     }
 }</code></pre>
 <p>A controller then returns <code>$this-&gt;view-&gt;render(&apos;home.latte&apos;, [&apos;name&apos; =&gt; $name])</code>, and the kernel does not know or care what produced the string.</p>
 <h2 id="using-another-engine">Using another engine <a class="anchor" href="#using-another-engine" aria-label="Link to this section">#</a></h2>
 <p>Nothing in the kernel changes. <code>Response::html()</code> takes a string:</p>
-<pre><code>// Twig, Blade, Plates, hand-written PHP: same contract.
-$twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(__DIR__ . &apos;/templates&apos;));
-$html = $twig-&gt;render(&apos;home.html.twig&apos;, [&apos;name&apos; =&gt; $name]);
+<pre><code class="language-php"><span class="tok-c">// Twig, Blade, Plates, hand-written PHP: same contract.</span>
+<span class="tok-v">$twig</span> = <span class="tok-k">new</span> <span class="tok-i">\Twig\Environment</span>(<span class="tok-k">new</span> <span class="tok-i">\Twig\Loader\FilesystemLoader</span>(__DIR__ . <span class="tok-s">&#039;/templates&#039;</span>));
+<span class="tok-v">$html</span> = <span class="tok-v">$twig</span>-&gt;<span class="tok-f">render</span>(<span class="tok-s">&#039;home.html.twig&#039;</span>, [<span class="tok-s">&#039;name&#039;</span> =&gt; <span class="tok-v">$name</span>]);
 
-return Response::html($html);</code></pre>
+<span class="tok-k">return</span> <span class="tok-i">Response</span>::<span class="tok-f">html</span>(<span class="tok-v">$html</span>);</code></pre>
 <p>The one rule that survives the swap: <strong>escaping stays the default</strong>. Every engine above escapes on output; if you choose one that does not, escaping becomes something each template has to remember, and one forgotten line is an XSS. Our <code>e()</code> helper exists for that case, not as an alternative to a real engine.</p>
 <h2 id="what-we-do-not-promise">What we do not promise <a class="anchor" href="#what-we-do-not-promise" aria-label="Link to this section">#</a></h2>
 <ul>
