@@ -38,6 +38,17 @@
 <p>Writes are already atomic, so a lock is not needed to avoid a half-written file. It is needed when a lost update would be a bug: a cart, a counter, a read-modify-write. It is not automatic, because holding it serialises every request of one user — the classic reason AJAX feels slow.</p>
 <h2 id="housekeeping">Housekeeping <a class="anchor" href="#housekeeping" aria-label="Link to this section">#</a></h2>
 <p><code>FileStore::gc()</code> deletes expired sessions, and one write in a hundred runs it. Dead sessions from browsers that never come back are collected without a cron job; lock files older than a day go with them.</p>
+<h2 id="when-the-form-writes-something-people-will-see">When the form writes something people will see <a class="anchor" href="#when-the-form-writes-something-people-will-see" aria-label="Link to this section">#</a></h2>
+<p><code>Csrf::guard()</code> lets a <strong>cookieless</strong> request through, on purpose: a cached public page can post without a session. That is right for a contact form and wrong for anything that writes a row somebody will see — a pledge, a comment, a vote — because a POST from any machine on the internet would be accepted.</p>
+<p>Use <code>guardStrict()</code> there. It refuses, cookie or not:</p>
+<pre><code class="language-php"><span class="tok-a">#[</span><span class="tok-f">Post</span>(<span class="tok-s">&#039;/gifts/{username}/pledge&#039;</span>)]
+<span class="tok-k">public</span> <span class="tok-k">function</span> <span class="tok-f">pledge</span>(<span class="tok-i">Request</span> <span class="tok-v">$request</span>, <span class="tok-i">Csrf</span> <span class="tok-v">$csrf</span>, <span class="tok-i">string</span> <span class="tok-v">$username</span>): <span class="tok-i">Response</span>
+{
+    <span class="tok-v">$csrf</span>-&gt;<span class="tok-f">guardStrict</span>(<span class="tok-v">$request</span>);   <span class="tok-c">// no token, no pledge — 403</span>
+
+    <span class="tok-c">// …</span>
+}</code></pre>
+<p>And render the field with <code>$csrf-&gt;field()</code> rather than writing the hidden input by hand: the name is <code>_csrf_token</code>, and a form that posts <code>_token</code> fails with a 403 that looks like a broken session.</p>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>
 <footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>

@@ -36,6 +36,11 @@
 <p>When the target is reached, the contributors still have to pay. Two honest paths:</p>
 <p>1. <strong>A person-to-person channel</strong> — Wero, Revolut, a SEPA transfer with an EPC QR code. The organiser shares one channel, per list, visible only to the contributors of a gift after it is covered. 2. <strong>A payment provider</strong> — Stripe Connect, where the organiser is the merchant and does the KYC.</p>
 <p>In both cases the application&apos;s part is the same: show the amount, wait for the organiser to confirm, and never hold the funds.</p>
+<h2 id="confirming-what-arrived-without-knowing-who">Confirming what arrived, without knowing who <a class="anchor" href="#confirming-what-arrived-without-knowing-who" aria-label="Link to this section">#</a></h2>
+<p>The organiser confirms a gift&apos;s total, not a person&apos;s payment:</p>
+<pre><code class="language-php"><span class="tok-v">$pledges</span>-&gt;<span class="tok-f">confirmTarget</span>(<span class="tok-v">$giftId</span>);   <span class="tok-c">// every promise on that gift → paid</span>
+<span class="tok-v">$pledges</span>-&gt;<span class="tok-f">findByToken</span>(<span class="tok-v">$token</span>);      <span class="tok-c">// the contributor&#039;s own page</span></code></pre>
+<p>That is deliberate: a list owner who sees &quot;Marie has not paid yet&quot; has lost the surprise the product exists to protect.</p>
 <h2 id="expiring-the-promises-nobody-honours">Expiring the promises nobody honours <a class="anchor" href="#expiring-the-promises-nobody-honours" aria-label="Link to this section">#</a></h2>
 <pre><code class="language-php"><span class="tok-c">// in a scheduled task, once a day</span>
 <span class="tok-v">$pledges</span>-&gt;<span class="tok-f">expire</span>(<span class="tok-k">new</span> <span class="tok-f">DateTimeImmutable</span>(<span class="tok-s">&#039;-30 days&#039;</span>));</code></pre>

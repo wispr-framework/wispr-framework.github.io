@@ -64,3 +64,26 @@ request of one user — the classic reason AJAX feels slow.
 `FileStore::gc()` deletes expired sessions, and one write in a hundred runs it.
 Dead sessions from browsers that never come back are collected without a cron
 job; lock files older than a day go with them.
+
+## When the form writes something people will see
+
+`Csrf::guard()` lets a **cookieless** request through, on purpose: a cached
+public page can post without a session. That is right for a contact form and
+wrong for anything that writes a row somebody will see — a pledge, a comment, a
+vote — because a POST from any machine on the internet would be accepted.
+
+Use `guardStrict()` there. It refuses, cookie or not:
+
+```php
+#[Post('/gifts/{username}/pledge')]
+public function pledge(Request $request, Csrf $csrf, string $username): Response
+{
+    $csrf->guardStrict($request);   // no token, no pledge — 403
+
+    // …
+}
+```
+
+And render the field with `$csrf->field()` rather than writing the hidden input
+by hand: the name is `_csrf_token`, and a form that posts `_token` fails with a
+403 that looks like a broken session.

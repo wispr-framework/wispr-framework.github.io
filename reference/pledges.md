@@ -54,6 +54,18 @@ When the target is reached, the contributors still have to pay. Two honest paths
 In both cases the application's part is the same: show the amount, wait for the
 organiser to confirm, and never hold the funds.
 
+## Confirming what arrived, without knowing who
+
+The organiser confirms a gift's total, not a person's payment:
+
+```php
+$pledges->confirmTarget($giftId);   // every promise on that gift → paid
+$pledges->findByToken($token);      // the contributor's own page
+```
+
+That is deliberate: a list owner who sees "Marie has not paid yet" has lost the
+surprise the product exists to protect.
+
 ## Expiring the promises nobody honours
 
 ```php
