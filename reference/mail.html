@@ -131,6 +131,12 @@ php vendor/bin/mailbox.php --serve 8025       # the same, in a browser</code></p
 <li><strong>No retries, no bounce handling, no tracking.</strong> Those are a delivery product, not a port. Symfony&apos;s events and its SMTP transport already expose the hooks.</li>
 <li><strong>No <code>Mail::to()</code> façade.</strong> One constructor, one interface, no static state.</li>
 </ul>
+<h2 id="reading-the-mails-in-development">Reading the mails in development <a class="anchor" href="#reading-the-mails-in-development" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-sh">php vendor/bin/mailbox.php --serve 8025     # http://127.0.0.1:8025
+php vendor/bin/mailbox.php                  # a plain list in the terminal</code></pre>
+<p>The viewer shows the sender, the recipient, and the date <strong>with its timezone</strong> — a local time without a zone is a time nobody can compare. Unread messages are bold and counted; opening one writes a <code>.read</code> marker beside the message, and <code>Delete</code> removes the message, its <code>.eml</code> and its marker.</p>
+<p>Two bugs worth knowing, because they will come back if the viewer is rewritten: the list used to print escaped markup (<code>class=\&quot;item\&quot;</code>), and the date column showed the raw value for messages written with a bare <code>His-random</code> stamp instead of a <code>Date:</code> header. The date is now read from the id when the header does not parse.</p>
+<p>The viewer is a hand-written socket server, not <code>php -S</code>: it writes its own HTTP response, so <code>header()</code> does nothing useful there and a redirect is a written status line.</p>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>
 <footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>

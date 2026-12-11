@@ -2042,6 +2042,28 @@ that is what makes the development-to-production switch a bootstrap concern.
   not a port. Symfony's events and its SMTP transport already expose the hooks.
 - **No `Mail::to()` façade.** One constructor, one interface, no static state.
 
+## Reading the mails in development
+
+```sh
+php vendor/bin/mailbox.php --serve 8025     # http://127.0.0.1:8025
+php vendor/bin/mailbox.php                  # a plain list in the terminal
+```
+
+The viewer shows the sender, the recipient, and the date **with its timezone** — a
+local time without a zone is a time nobody can compare. Unread messages are bold
+and counted; opening one writes a `.read` marker beside the message, and `Delete`
+removes the message, its `.eml` and its marker.
+
+Two bugs worth knowing, because they will come back if the viewer is rewritten:
+the list used to print escaped markup (`class=\"item\"`), and the date column
+showed the raw value for messages written with a bare `His-random` stamp instead
+of a `Date:` header. The date is now read from the id when the header does not
+parse.
+
+The viewer is a hand-written socket server, not `php -S`: it writes its own HTTP
+response, so `header()` does nothing useful there and a redirect is a written
+status line.
+
 
 ---
 
