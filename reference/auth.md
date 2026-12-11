@@ -105,3 +105,23 @@ from the profile field a user can type.
 - No rate limiting behind a proxy: the limiter keys on `REMOTE_ADDR`, and a
   reverse proxy in front of the application must forward the address in a way the
   application is told to trust.
+
+## Proving the address
+
+With `verify: true`, registration creates the account **without signing anybody
+in**: a single-use token is mailed, valid for 15 minutes, and `/verify/{token}`
+opens the session once.
+
+```php
+new AuthConfig(signup: true, verify: true, url: 'https://example.com', afterLogin: '/');
+```
+
+Without it, a bot registers a thousand accounts with a thousand invented
+addresses, and the first password reset mails a stranger. With it, the token is
+the proof: consuming it is the only way in.
+
+| Situation | Answer |
+|---|---|
+| signup, verification on | account created, no session, `303 /login?verify=1` |
+| valid token | session opened, `303` to `afterLogin` |
+| expired or replayed token | `303 /login?expired=1`, no session |

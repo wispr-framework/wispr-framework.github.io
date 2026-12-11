@@ -65,6 +65,11 @@
 <li>No account deletion or email-change flow.</li>
 <li>No rate limiting behind a proxy: the limiter keys on <code>REMOTE_ADDR</code>, and a reverse proxy in front of the application must forward the address in a way the application is told to trust.</li>
 </ul>
+<h2 id="proving-the-address">Proving the address <a class="anchor" href="#proving-the-address" aria-label="Link to this section">#</a></h2>
+<p>With <code>verify: true</code>, registration creates the account <strong>without signing anybody in</strong>: a single-use token is mailed, valid for 15 minutes, and <code>/verify/{token}</code> opens the session once.</p>
+<pre><code class="language-php"><span class="tok-k">new</span> <span class="tok-f">AuthConfig</span>(<span class="tok-i">signup</span>: <span class="tok-i">true</span>, <span class="tok-i">verify</span>: <span class="tok-i">true</span>, <span class="tok-i">url</span>: <span class="tok-s">&#039;https://example.com&#039;</span>, <span class="tok-i">afterLogin</span>: <span class="tok-s">&#039;/&#039;</span>);</code></pre>
+<p>Without it, a bot registers a thousand accounts with a thousand invented addresses, and the first password reset mails a stranger. With it, the token is the proof: consuming it is the only way in.</p>
+<div class="table-wrap"><table><thead><tr><th>Situation</th><th>Answer</th></tr></thead><tbody><tr><td>signup, verification on</td><td>account created, no session, <code>303 /login?verify=1</code></td></tr><tr><td>valid token</td><td>session opened, <code>303</code> to <code>afterLogin</code></td></tr><tr><td>expired or replayed token</td><td><code>303 /login?expired=1</code>, no session</td></tr></tbody></table></div>
 <p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
 </main>
 <footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
