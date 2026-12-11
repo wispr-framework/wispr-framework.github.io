@@ -18,6 +18,7 @@
 - [Console](https://wispr-framework.github.io/reference/console.md): Four framework commands, and how to add your own.
 - [Container](https://wispr-framework.github.io/reference/container.md): Constructor autowiring, ports and adapters, one instance per request.
 - [Database](https://wispr-framework.github.io/reference/database.md): PDO connections, a bound-value query builder, schema changes and migrations, without an ORM.
+- [Configuration](https://wispr-framework.github.io/reference/env.md): Read the .env file once, cache it, clear it.
 - [Images](https://wispr-framework.github.io/reference/images.md): Derive AVIF, WebP and JPEG variants from an upload, and serve them with one <picture> tag.
 - [Mail](https://wispr-framework.github.io/reference/mail.md): A mail port — the log transport in development, Symfony Mailer when you need real SMTP.
 - [MCP](https://wispr-framework.github.io/reference/mcp.md): Let any agent read the map instead of guessing.
