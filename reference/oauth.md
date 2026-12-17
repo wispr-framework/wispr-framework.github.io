@@ -5,6 +5,8 @@ description: Sign in with GitHub or Google — state, PKCE, and the one rule tha
 
 # OAuth
 
+Requires `wispr/core ^0.2` and `wispr/database ^0.2`.
+
 `wispr/oauth` adds "Continue with GitHub" and "Continue with Google" to an
 application that already uses `wispr/countersign`. It is optional, and the kernel never
 depends on it.

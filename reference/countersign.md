@@ -18,6 +18,8 @@ providers change, cost credentials and are wanted by half the projects.
 composer require wispr/countersign
 ```
 
+Requires `wispr/core ^0.2` and `wispr/database ^0.2`.
+
 The application implements two interfaces, because it owns its schema:
 
 ```php

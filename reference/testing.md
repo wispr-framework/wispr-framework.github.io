@@ -5,6 +5,8 @@ description: An in-process HTTP client that boots a real Wispr application and k
 
 # Testing
 
+Requires `wispr/core ^0.2`.
+
 `wispr/testing` sends requests through the kernel without a web server. It boots
 the application the same way `public/index.php` does, dispatches through the same
 `Kernel`, and carries the session cookie from one response to the next, so the

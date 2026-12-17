@@ -20,6 +20,7 @@
 <p><code>wispr/oauth</code> adds GitHub and Google on top, and stays a separate package because providers change, cost credentials and are wanted by half the projects.</p>
 <h2 id="install">Install <a class="anchor" href="#install" aria-label="Link to this section">#</a></h2>
 <pre><code class="language-bash">composer require wispr/countersign</code></pre>
+<p>Requires <code>wispr/core ^0.2</code> and <code>wispr/database ^0.2</code>.</p>
 <p>The application implements two interfaces, because it owns its schema:</p>
 <pre><code class="language-php"><span class="tok-k">final</span> <span class="tok-k">class</span> <span class="tok-i">UserAccounts</span> <span class="tok-k">implements</span> <span class="tok-i">Accounts</span>
 {

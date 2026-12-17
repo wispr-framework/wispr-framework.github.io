@@ -16,6 +16,7 @@
 </header>
 <main>
 <h1 id="testing">Testing <a class="anchor" href="#testing" aria-label="Link to this section">#</a></h1>
+<p>Requires <code>wispr/core ^0.2</code>.</p>
 <p><code>wispr/testing</code> sends requests through the kernel without a web server. It boots the application the same way <code>public/index.php</code> does, dispatches through the same <code>Kernel</code>, and carries the session cookie from one response to the next, so the CSRF flow a browser performs is a plain test.</p>
 <pre><code class="language-php"><span class="tok-v">$app</span> = <span class="tok-k">new</span> <span class="tok-f">TestApp</span>(__DIR__ . <span class="tok-s">&#039;/..&#039;</span>);
 

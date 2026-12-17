@@ -14,6 +14,8 @@ the signed-in owner when the application asks.
 composer require wispr/admin
 ```
 
+Requires `wispr/core ^0.2`, `wispr/database ^0.2` and `wispr/calendar ^0.2`.
+
 ## Nothing is discovered
 
 A Filament resource introspects the schema. This one is **declared**, like the

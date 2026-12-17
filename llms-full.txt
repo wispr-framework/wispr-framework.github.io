@@ -703,6 +703,8 @@ the signed-in owner when the application asks.
 composer require wispr/admin
 ```
 
+Requires `wispr/core ^0.2`, `wispr/database ^0.2` and `wispr/calendar ^0.2`.
+
 ## Nothing is discovered
 
 A Filament resource introspects the schema. This one is **declared**, like the
@@ -1251,6 +1253,8 @@ providers change, cost credentials and are wanted by half the projects.
 ```bash
 composer require wispr/countersign
 ```
+
+Requires `wispr/core ^0.2` and `wispr/database ^0.2`.
 
 The application implements two interfaces, because it owns its schema:
 
@@ -2617,6 +2621,8 @@ description: Sign in with GitHub or Google — state, PKCE, and the one rule tha
 
 # OAuth
 
+Requires `wispr/core ^0.2` and `wispr/database ^0.2`.
+
 `wispr/oauth` adds "Continue with GitHub" and "Continue with Google" to an
 application that already uses `wispr/countersign`. It is optional, and the kernel never
 depends on it.
@@ -3843,6 +3849,8 @@ description: An in-process HTTP client that boots a real Wispr application and k
 ---
 
 # Testing
+
+Requires `wispr/core ^0.2`.
 
 `wispr/testing` sends requests through the kernel without a web server. It boots
 the application the same way `public/index.php` does, dispatches through the same

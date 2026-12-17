@@ -16,6 +16,7 @@
 </header>
 <main>
 <h1 id="oauth">OAuth <a class="anchor" href="#oauth" aria-label="Link to this section">#</a></h1>
+<p>Requires <code>wispr/core ^0.2</code> and <code>wispr/database ^0.2</code>.</p>
 <p><code>wispr/oauth</code> adds &quot;Continue with GitHub&quot; and &quot;Continue with Google&quot; to an application that already uses <code>wispr/countersign</code>. It is optional, and the kernel never depends on it.</p>
 <pre><code class="language-php"><span class="tok-v">$oauth</span> = <span class="tok-k">new</span> <span class="tok-f">OAuthController</span>(
     <span class="tok-i">providers</span>: [

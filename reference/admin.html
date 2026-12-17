@@ -18,6 +18,7 @@
 <h1 id="admin">Admin <a class="anchor" href="#admin" aria-label="Link to this section">#</a></h1>
 <p><code>wispr/admin</code> is a small panel that stays honest about being a panel: every resource declares its fields and columns in PHP, and the browser never discovers a table schema. It renders without JavaScript, escapes on output, and scopes rows to the signed-in owner when the application asks.</p>
 <pre><code class="language-bash">composer require wispr/admin</code></pre>
+<p>Requires <code>wispr/core ^0.2</code>, <code>wispr/database ^0.2</code> and <code>wispr/calendar ^0.2</code>.</p>
 <h2 id="nothing-is-discovered">Nothing is discovered <a class="anchor" href="#nothing-is-discovered" aria-label="Link to this section">#</a></h2>
 <p>A Filament resource introspects the schema. This one is <strong>declared</strong>, like the map: the fields written here are the ones a form can post, and the rest of the table is unreachable from the browser.</p>
 <pre><code class="language-php"><span class="tok-v">$panel</span> = (<span class="tok-k">new</span> <span class="tok-f">Panel</span>(<span class="tok-v">$db</span>))
