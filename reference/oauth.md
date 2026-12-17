@@ -6,7 +6,7 @@ description: Sign in with GitHub or Google — state, PKCE, and the one rule tha
 # OAuth
 
 `wispr/oauth` adds "Continue with GitHub" and "Continue with Google" to an
-application that already uses `wispr/auth`. It is optional, and the kernel never
+application that already uses `wispr/countersign`. It is optional, and the kernel never
 depends on it.
 
 ```php

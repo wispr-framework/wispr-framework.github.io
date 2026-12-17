@@ -26,6 +26,12 @@ Status **500** - A directory listed in boot.php cannot be read.
 
 Fix: Check the path and its permissions: a scan prefix must point at a readable directory.
 
+## E_PACKAGE_NOT_INSTALLED
+
+Status **500** - A package named in boot.php is not installed.
+
+Fix: Run `composer require wispr/<name>`, then `composer dump-autoload`, or remove the package from boot.php.
+
 ## E_MAP_MISSING
 
 Status **500** - app.map.php is missing, and this is not a development boot.
@@ -48,7 +54,7 @@ Fix: Send an origin-form request line, for example GET /bookings; a target such 
 
 Status **403** - The form token is missing or does not match this session.
 
-Fix: Send the token from GET /csrf in the _token field or the X-CSRF-Token header.
+Fix: Send the token from GET /csrf in the _csrf_token field or the X-CSRF-Token header.
 
 ## E_HANDLER_INVALID
 

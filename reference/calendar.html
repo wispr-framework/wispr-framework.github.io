@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Calendar - Wispr</title>
+<meta name="description" content="A month as a grid, and a date field you can type in or click — no native date picker, no dependency.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/admin.html">Admin</a><a href="/reference/affiliate.html">Affiliate</a><a href="/reference/authentication.html">Authentication</a><a href="/reference/calendar.html">Calendar</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/countersign.html">Countersign</a><a href="/reference/database.html">Database</a><a href="/reference/env.html">Configuration</a><a href="/reference/format.html">Format</a><a href="/reference/i18n.html">I18n</a><a href="/reference/images.html">Images</a><a href="/reference/inflector.html">Inflector</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/oauth.html">OAuth</a><a href="/reference/palette.html">Palette</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/pledges.html">Pledges</a><a href="/reference/qr.html">QR</a><a href="/reference/quarry.html">Quarry</a><a href="/reference/queue.html">Queue</a><a href="/reference/scheduler.html">Scheduler</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1 id="calendar">Calendar <a class="anchor" href="#calendar" aria-label="Link to this section">#</a></h1>
+<p><code>wispr/calendar</code> separates the arithmetic from the popover. <code>Month</code> is a pure grid you can test; <code>Field</code> is a text input that still works without JavaScript, with a calendar button that opens a month grid.</p>
+<pre><code class="language-bash">composer require wispr/calendar</code></pre>
+<h2 id="a-month-as-a-grid">A month as a grid <a class="anchor" href="#a-month-as-a-grid" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Calendar\Month</span>;
+
+<span class="tok-v">$month</span> = <span class="tok-k">new</span> <span class="tok-f">Month</span>(<span class="tok-n">2026</span>, <span class="tok-n">12</span>, <span class="tok-i">weekStart</span>: <span class="tok-n">1</span>); <span class="tok-c">// France: Monday</span>
+<span class="tok-v">$month</span>-&gt;<span class="tok-f">days</span>();        <span class="tok-c">// 31</span>
+<span class="tok-v">$month</span>-&gt;<span class="tok-f">weeks</span>();       <span class="tok-c">// list of weeks, each a list of days or null</span>
+<span class="tok-v">$month</span>-&gt;<span class="tok-f">dates</span>();       <span class="tok-c">// [&#039;2026-12-01&#039;, &#039;2026-12-02&#039;, …]</span>
+<span class="tok-v">$month</span>-&gt;<span class="tok-f">iso</span>();         <span class="tok-c">// &#039;2026-12&#039;</span>
+<span class="tok-v">$month</span>-&gt;<span class="tok-f">label</span>(<span class="tok-s">&#039;fr&#039;</span>);   <span class="tok-c">// &#039;décembre&#039;</span>
+<span class="tok-v">$month</span>-&gt;<span class="tok-f">weekdays</span>(<span class="tok-s">&#039;fr&#039;</span>);<span class="tok-c">// Monday first</span>
+<span class="tok-v">$month</span>-&gt;<span class="tok-f">previous</span>()-&gt;<span class="tok-f">next</span>();
+<span class="tok-i">Month</span>::<span class="tok-f">of</span>(<span class="tok-s">&#039;2026-12-25&#039;</span>); <span class="tok-c">// Month|null</span>
+<span class="tok-i">Month</span>::<span class="tok-f">daysIn</span>(<span class="tok-n">2024</span>, <span class="tok-n">2</span>);  <span class="tok-c">// 29, Gregorian rule</span>
+<span class="tok-i">Month</span>::<span class="tok-f">weeksInYear</span>(<span class="tok-n">2026</span>); <span class="tok-c">// 53</span></code></pre>
+<p>The constructor refuses a month outside <code>1..12</code>, a year outside <code>1..9999</code>, and a week start outside <code>0..6</code> (<code>0</code> Sunday, <code>1</code> Monday). <code>weeks()</code> puts <code>null</code> before the first day and after the last when the grid rows need padding. No method reads the clock unless you call <code>Month::current()</code>.</p>
+<h2 id="the-date-field">The date field <a class="anchor" href="#the-date-field" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Calendar\Field</span>;
+
+<span class="tok-k">echo</span> <span class="tok-i">Field</span>::<span class="tok-f">assets</span>(); <span class="tok-c">// once per page: stylesheet + deferred script</span>
+<span class="tok-k">echo</span> (<span class="tok-k">new</span> <span class="tok-f">Field</span>(<span class="tok-s">&#039;event_date&#039;</span>, <span class="tok-s">&#039;2026-12-25&#039;</span>, <span class="tok-i">locale</span>: <span class="tok-s">&#039;fr&#039;</span>))-&gt;<span class="tok-f">html</span>();</code></pre>
+<p><code>Field</code> renders a text input named for the form, a button that opens the calendar, and a <code>data-calendar</code> hook. The input is the truth: it is what the form posts and what the calendar writes into. A native <code>&lt;input type=&quot;date&quot;&gt;</code> was rejected on purpose — its calendar cannot jump by year, and every browser draws a different one.</p>
+<div class="table-wrap"><table><thead><tr><th>Argument</th><th>Default</th><th>Effect</th></tr></thead><tbody><tr><td><code>name</code></td><td>required</td><td>The form field name and the label target</td></tr><tr><td><code>value</code></td><td><code>&apos;&apos;</code></td><td>ISO date already in the field</td></tr><tr><td><code>locale</code></td><td><code>&apos;fr&apos;</code></td><td>Month names and week start (<code>fr</code> Monday, <code>en</code> Sunday)</td></tr><tr><td><code>yearsBack</code> / <code>yearsForward</code></td><td><code>10</code></td><td>Range of the year list</td></tr><tr><td><code>id</code></td><td><code>f-&lt;name&gt;</code></td><td>Explicit id when a page needs one</td></tr></tbody></table></div>
+<p><code>Field::STYLESHEET</code> is <code>/assets/calendar.css</code>, <code>Field::SCRIPT</code> is <code>/assets/calendar.js</code>; copy both from the package&apos;s <code>public/</code> directory into the application&apos;s assets. Without the script the input stays a plain text field.</p>
+<h2 id="tests">Tests <a class="anchor" href="#tests" aria-label="Link to this section">#</a></h2>
+<p><code>packages/calendar/tests/month.php</code> walks the grid arithmetic: leap years, week starts, padding, previous/next, ISO weeks.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

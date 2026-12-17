@@ -1,12 +1,14 @@
 ---
 title: Admin
-description: A small server-rendered panel — list, create, edit and delete rows you declare, with no JavaScript and no ORM.
+description: A declared server-rendered panel — list, search, create, edit, delete and restore rows, with file uploads, soft delete and translations.
 ---
 
 # Admin
 
-`wispr/admin` is the beginning of a panel, and it is honest about being small: six
-routes, one table per screen, no relations, no file upload, no bulk actions.
+`wispr/admin` is a small panel that stays honest about being a panel: every
+resource declares its fields and columns in PHP, and the browser never discovers a
+table schema. It renders without JavaScript, escapes on output, and scopes rows to
+the signed-in owner when the application asks.
 
 ```bash
 composer require wispr/admin
@@ -15,8 +17,8 @@ composer require wispr/admin
 ## Nothing is discovered
 
 A Filament resource introspects the schema. This one is **declared**, like the
-map: five fields described, three shown, and the rest of the table unreachable
-from the browser.
+map: the fields written here are the ones a form can post, and the rest of the
+table is unreachable from the browser.
 
 ```php
 $panel = (new Panel($db))
@@ -24,74 +26,152 @@ $panel = (new Panel($db))
         name: 'gifts',
         table: 'gifts',
         label: 'Gifts',
+        singular: 'Gift',
         fields: [
             new Field('name', 'Name', 'text', ['required', 'max:200']),
-            new Field('price_cents', 'Price', 'money'),
-            new Field('event_id', 'Event id', 'int', ['required', 'int']),
+            new Field('price_cents', 'Price', 'money', ['required']),
+            new Field('description', 'Note', 'textarea', ['max:500']),
+            new Field('event_id', 'Event', 'select', ['int'], [
+                ['value' => 2, 'label' => 'Christmas 2026'],
+            ]),
+            new Field('image_local', 'Photo', 'file', [], accept: 'image/jpeg,image/png,image/webp',
+                store: static function (int $id, array $file, ?array $row): string {
+                    // write the file; return '' on success or an error sentence
+                }),
         ],
-        columns: ['name', 'price_cents', 'event_id'],
+        columns: ['name', 'description', 'price_cents', 'event_id'],
+        orderBy: 'name',
+        searchable: 'name',
+        mandatoryColumns: ['name'],
+        ownerColumn: 'user_id',
+        softDelete: true,
+        defaults: ['public_id' => static fn (): string => Ulid::generate()],
     ))
-    ->allow(fn (Request $request): bool => $auth->check());
+    ->allow(fn (Request $request) => $auth->check());
 ```
 
-`offered_at` and `created_at` exist in the table and appear nowhere: a field that
-is not declared cannot be written, so a request cannot reach a column nobody
-described.
+A `select` is the answer to “nobody should have to know that the owner is user
+6”: the application builds the options from its own tables, the form shows
+labels, the list shows labels, and **the options are the whitelist** — a request
+carrying an id the application did not list gets a field error, not a write. An
+optional select carries an empty choice. Option arrays may carry scalar `data-*`
+keys (emitted as escaped attributes) and the list keeps the label of a `''` option
+instead of adding a second empty choice.
 
-## The routes
+A field that is not declared cannot be written, so a request cannot reach a column
+nobody described. `listedOnly: true` fields (a computed thumbnail, for example)
+are shown in the list but skipped by the form and by `clean()`; their `display`
+callable returns trusted HTML built from the row. `defaults` are server-owned
+values filled on create when the column is absent or empty (a `public_id` ULID, a
+default state), never form inputs.
+
+## Field types and hooks
+
+| Type | Input | Notes |
+|---|---|---|
+| `text` | text input | `max:n`, `required` rules |
+| `textarea` | textarea | long notes |
+| `select` | select | options are the whitelist |
+| `money` | text with decimal input | accepts `89,50` or `89.50`, stores integer cents |
+| `bool` | checkbox | `default: '0'` when nullable/default needed |
+| `date` | text/date | `date` rule refuses a day that never existed |
+| `file` | file input | multipart form; `accept` is a picker hint; `store` writes the file |
+
+`Field` options worth knowing:
+
+- **`after: callable(string $value, array $row): string`** renders trusted HTML under
+  the field in the same cell and becomes full-width. Existing one-argument closures
+  keep working; a preview can read a sibling column (`image_url`) from `$row`.
+  `afterWide: false` keeps a short hint in its own column.
+- **`store: callable(int $id, array $file, ?array $row): string`** runs for `file`
+  fields. Files are stored **after** text values are written, so a store callback
+  may clear another column (an uploaded photo clears the old URL and wins); a
+  refused upload on create deletes the just-inserted row. `Panel::create/update`
+  and `PanelController` pass `$request->files`.
+- `default` is an explicit value for an empty optional field (an empty text field
+  otherwise stays `''` and a nullable column needs `NULL`).
+
+## Sorting, search and columns
+
+`Resource::$orderBy` sets the sort column; **`orderByNullsLast: true`** puts empty
+values last with `CASE WHEN column IS NULL THEN 1 ELSE 0 END` — SQLite otherwise
+orders NULL first, which put undated events above dated ones.
+
+If `searchable` names a column (or default is chosen by the resource), the list
+carries `?q=` and the query uses a bound `LIKE`. `cols[]=` chooses the visible
+columns; `mandatoryColumns` are put back even when a request omits them, so a list
+can never hide the row’s own name. The list’s own form is not a form: it keeps its
+table layout, and on portrait phones the table scrolls inside `.table-scroll`
+rather than widening the page.
+
+## Routes and actions
 
 | Route | |
 |---|---|
 | `GET /admin` | the resources this panel exposes |
-| `GET /admin/{resource}` | 50 rows, newest first |
-| `GET /admin/{resource}/new` | the form |
-| `POST /admin/{resource}` | creates, 303 on success, 422 on validation |
-| `GET /admin/{resource}/{id}` | the same form, filled |
+| `GET /admin/{resource}` | rows, newest first unless `orderBy` says otherwise |
+| `GET /admin/{resource}/new` | create form |
+| `POST /admin/{resource}` | creates; 303 on success, 422 with field errors |
+| `GET /admin/{resource}/{id}` | edit form |
 | `POST /admin/{resource}/{id}` | updates |
-| `POST /admin/{resource}/{id}/delete` | deletes |
+| `GET /admin/{resource}/{id}/delete` | confirmation page |
+| `POST /admin/{resource}/{id}/delete` | deletes (or soft-deletes) |
+| `POST /admin/{resource}/{id}/restore` | brings a soft-deleted row back |
+| `POST /admin/{resource}/bulk` | bulk delete/restore over chosen rows |
 
-An unknown resource name is a **404**, never a table name taken from the URL.
-Field names come from the resource, so no browser input becomes an identifier.
+The form footer is one `<div class="form-actions">` inside the form: **Save**
+flush left and **Delete** flush right on the same line (only on an edit, and the
+delete link still goes through the confirmation page). A create form has Save
+alone.
 
-## The gate
+A row is deleted where it is edited; the list also offers bulk actions. With
+`softDelete: true`, the bin is a filter (`?trash=1`) showing only deleted rows,
+not “everything”, and `restore` clears the deletion stamp. `Panel::beforeDelete`
+receives `(Resource $resource, int|string $id, array $row)` and may throw a
+refusal; single delete and **every** row of a bulk delete are checked before the
+first row is written, and a refusal returns to the list with `?protected=N` and a
+readable notice instead of stopping halfway.
 
-There is no default: **a panel with no gate refuses everyone.**
+Server-owned columns (`ownerColumn`, `defaults`, timestamps) stay out of `fields`;
+an explicit `select` for an owner or event only lists the application’s rows, and
+when the panel is personal the application scopes by `ownerColumn` itself.
+
+## Gate, CSRF and escaping
+
+There is no default gate: **a panel with no gate refuses everyone.**
 
 ```php
 $panel->allow(fn (Request $request): bool => $auth->check());
 ```
 
-A signed-out visitor asking for `/admin` should be sent to the login form, not
-shown a 401 — the front controller can do that by turning the 401 into a
-redirect.
+`Csrf` is required on every POST, including a request with no session cookie; a
+cookieless request is refused rather than allowed through. Every value in the list,
+form and confirmation page goes through `e()`; field names come from the resource,
+never from the URL. An unknown resource is a 404.
 
-## Two rules worth knowing
+## Translations and the shell
 
-- **CSRF is required on every POST**, even when the request carries no session
-  cookie. `Csrf::guard()` deliberately lets a cookieless request through, which is
-  right for a public form and wrong for a panel behind an account.
-- **Money is integer cents.** A `money` field accepts `89,50` or `89.50` and stores
-  `8950`; no float ever touches an amount.
+The package ships English defaults and lets the application replace every visible
+word. Register a translator once before building the router/panel:
 
-## Prefilling the create form
-
-`/admin/gifts/new?url=https://shop.example/pan` opens the form with the `url`
-field already filled. Only **declared fields** are read, and the value is escaped
-like any other input — which is what makes a bookmarklet possible:
-
-```js
-javascript:(function(){var u=encodeURIComponent(location.href);
-window.open('https://example.com/admin/gifts/new?url='+u,'_blank');})();
+```php
+Views::translator(fn (string $key, array $vars = []): string => I18n::t('admin.' . $key, $vars));
 ```
 
-That is the whole browser integration: no extension, no CORS, no scraping in the
-browser. The extraction still runs on the server.
+Headings, breadcrumbs, empty/search notices, row counters, saved/restored banners,
+the `— deleted` suffix, aria labels, the index lede and the document title suffix
+all go through `Views::t()`. Pass `Resource::singular` when the plural label names
+a table (`Gifts` / `Gift`): `New Gift` reads right where `New Gifts` does not. A
+document title equal to the panel name is not repeated.
 
-A form that comes back with errors keeps what was typed. Losing a filled form
-because one field was wrong is a bug, not a validation rule.
+The application can wrap the panel in its own shell (`Views` layout / `Views::page`
+passed by the panel controller wiring), so header, footer and stylesheet are the
+site’s own. The panel’s `admin.css` is served at `/admin.css`; a page that ships
+its own script asks for it with the same `mtime` stamp as every asset.
 
 ## What it does not do
 
-No relations, so an event id is a number typed into a field rather than a select.
-No pagination beyond the first 50 rows. No filters, no search, no bulk actions, no
-file upload, no audit log. It is a way to look at and fix rows, not a back-office.
+Relations are a `select` fed from the application’s tables, not a typed id; a
+many-to-many pivot field is yours to model. Pagination is one page of rows (no
+cursor), and there is no audit log. It is a way to look at and fix rows, not a
+back-office.

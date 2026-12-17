@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>I18n - Wispr</title>
+<meta name="description" content="Translations from PHP catalogues, read once per locale, with a plain-link language switch.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/admin.html">Admin</a><a href="/reference/affiliate.html">Affiliate</a><a href="/reference/authentication.html">Authentication</a><a href="/reference/calendar.html">Calendar</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/countersign.html">Countersign</a><a href="/reference/database.html">Database</a><a href="/reference/env.html">Configuration</a><a href="/reference/format.html">Format</a><a href="/reference/i18n.html">I18n</a><a href="/reference/images.html">Images</a><a href="/reference/inflector.html">Inflector</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/oauth.html">OAuth</a><a href="/reference/palette.html">Palette</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/pledges.html">Pledges</a><a href="/reference/qr.html">QR</a><a href="/reference/quarry.html">Quarry</a><a href="/reference/queue.html">Queue</a><a href="/reference/scheduler.html">Scheduler</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1 id="i18n">I18n <a class="anchor" href="#i18n" aria-label="Link to this section">#</a></h1>
+<p><code>wispr/i18n</code> reads translations from PHP files returning flat key/value arrays. OPcache keeps them compiled, so a translation costs one array lookup — no YAML, no gettext binary, no runtime parsing. The switch is a plain link (<code>?lang=fr</code>), so the page needs no JavaScript.</p>
+<pre><code class="language-bash">composer require wispr/i18n</code></pre>
+<h2 id="boot-and-use">Boot and use <a class="anchor" href="#boot-and-use" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\I18n\I18n</span>;
+
+<span class="tok-i">I18n</span>::<span class="tok-f">boot</span>(__DIR__ . <span class="tok-s">&#039;/lang&#039;</span>, <span class="tok-i">fallback</span>: <span class="tok-s">&#039;en&#039;</span>); <span class="tok-c">// lang/fr.php, lang/en.php, …</span>
+<span class="tok-i">I18n</span>::<span class="tok-k">use</span>(<span class="tok-s">&#039;fr&#039;</span>);                               <span class="tok-c">// unknown locales fall back</span>
+<span class="tok-k">echo</span> <span class="tok-i">I18n</span>::<span class="tok-f">t</span>(<span class="tok-s">&#039;nav.account&#039;</span>);
+<span class="tok-k">echo</span> <span class="tok-i">I18n</span>::<span class="tok-f">t</span>(<span class="tok-s">&#039;list.lede&#039;</span>, [<span class="tok-s">&#039;count&#039;</span> =&gt; <span class="tok-s">&#039;3&#039;</span>]);   <span class="tok-c">// replaces :count</span></code></pre>
+<p>A catalogue is a PHP file returning a flat array:</p>
+<pre><code class="language-php"><span class="tok-c">// lang/fr.php</span>
+<span class="tok-k">return</span> [
+    <span class="tok-s">&#039;nav.account&#039;</span> =&gt; <span class="tok-s">&#039;Compte&#039;</span>,
+    <span class="tok-s">&#039;list.lede&#039;</span> =&gt; <span class="tok-s">&#039;:count cadeaux sur cette liste.&#039;</span>,
+];</code></pre>
+<p><code>t()</code> looks in the current locale first, then the fallback, then answers the key itself — a missing key is visible, not empty.</p>
+<h2 id="negotiating-the-locale">Negotiating the locale <a class="anchor" href="#negotiating-the-locale" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-v">$locale</span> = <span class="tok-i">I18n</span>::<span class="tok-f">negotiate</span>(<span class="tok-v">$queryLang</span>, <span class="tok-v">$cookieLang</span>, <span class="tok-v">$acceptLanguage</span>);
+<span class="tok-i">I18n</span>::<span class="tok-k">use</span>(<span class="tok-v">$locale</span>);</code></pre>
+<p>Order: explicit query (<code>?lang=fr</code>), then cookie, then the first matching tag in <code>Accept-Language</code>, then the fallback. Only locales whose catalogue exists in the boot directory are accepted; a stored cookie cannot select a missing file.</p>
+<p><code>available()</code> lists the catalogues found at boot, <code>locale()</code> returns the active one.</p>
+<h2 id="one-money-formatter">One money formatter <a class="anchor" href="#one-money-formatter" aria-label="Link to this section">#</a></h2>
+<p>Monetary values are not translated strings: format amounts with <code>wispr/format</code> (<code>Money::format()</code>) so the decimal separator, grouping and symbol position are right in both languages. A catalogue entry with a hard-coded <code>€</code> is how a page ends up with two currency styles.</p>
+<h2 id="tests">Tests <a class="anchor" href="#tests" aria-label="Link to this section">#</a></h2>
+<p>The application&apos;s <code>tests/i18n.php</code> checks key parity between its catalogues and the negotiation order; <code>docs/tests/markdown.php</code> is unrelated.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Format - Wispr</title>
+<meta name="description" content="Money, dates, numbers and strings, locale-aware and without intl.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/admin.html">Admin</a><a href="/reference/affiliate.html">Affiliate</a><a href="/reference/authentication.html">Authentication</a><a href="/reference/calendar.html">Calendar</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/countersign.html">Countersign</a><a href="/reference/database.html">Database</a><a href="/reference/env.html">Configuration</a><a href="/reference/format.html">Format</a><a href="/reference/i18n.html">I18n</a><a href="/reference/images.html">Images</a><a href="/reference/inflector.html">Inflector</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/oauth.html">OAuth</a><a href="/reference/palette.html">Palette</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/pledges.html">Pledges</a><a href="/reference/qr.html">QR</a><a href="/reference/quarry.html">Quarry</a><a href="/reference/queue.html">Queue</a><a href="/reference/scheduler.html">Scheduler</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1 id="format">Format <a class="anchor" href="#format" aria-label="Link to this section">#</a></h1>
+<p><code>wispr/format</code> formats values for a reader: integer cents as money, ISO dates as readable dates or relative phrases, plural counts, percentages, slugs and truncation. The locale is explicit or resolved from the argument; nothing reads a hidden clock.</p>
+<pre><code class="language-bash">composer require wispr/format</code></pre>
+<h2 id="money">Money <a class="anchor" href="#money" aria-label="Link to this section">#</a></h2>
+<p>Amounts are <strong>integer cents</strong>, never floats:</p>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Format\Money</span>;
+
+<span class="tok-i">Money</span>::<span class="tok-f">format</span>(<span class="tok-n">4550</span>, <span class="tok-s">&#039;EUR&#039;</span>, <span class="tok-s">&#039;fr&#039;</span>); <span class="tok-c">// &quot;45,50 €&quot;</span>
+<span class="tok-i">Money</span>::<span class="tok-f">format</span>(<span class="tok-n">4550</span>, <span class="tok-s">&#039;USD&#039;</span>, <span class="tok-s">&#039;en&#039;</span>); <span class="tok-c">// &quot;$45.50&quot;</span>
+<span class="tok-i">Money</span>::<span class="tok-f">parse</span>(<span class="tok-s">&#039;45,00&#039;</span>);            <span class="tok-c">// 4500</span>
+<span class="tok-i">Money</span>::<span class="tok-f">parse</span>(<span class="tok-s">&#039;45.00&#039;</span>);            <span class="tok-c">// 4500</span>
+<span class="tok-i">Money</span>::<span class="tok-f">parse</span>(<span class="tok-s">&#039;1,234.56&#039;</span>);         <span class="tok-c">// 123456 — the last separator wins</span></code></pre>
+<p>Supported symbols are EUR, USD, GBP and CHF; another code is printed as its uppercase code. French puts the symbol after the amount with a narrow no-break space; English puts it before.</p>
+<h2 id="dates">Dates <a class="anchor" href="#dates" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Format\Date</span>;
+
+<span class="tok-i">Date</span>::<span class="tok-f">human</span>(<span class="tok-s">&#039;2026-12-25&#039;</span>, <span class="tok-s">&#039;fr&#039;</span>);                   <span class="tok-c">// &quot;25 décembre 2026&quot;</span>
+<span class="tok-i">Date</span>::<span class="tok-f">human</span>(<span class="tok-s">&#039;2026-12-25&#039;</span>);                         <span class="tok-c">// uses the current locale</span>
+<span class="tok-i">Date</span>::<span class="tok-f">relative</span>(<span class="tok-s">&#039;2026-12-27&#039;</span>, <span class="tok-s">&#039;2026-12-25&#039;</span>, <span class="tok-s">&#039;fr&#039;</span>);  <span class="tok-c">// &quot;dans 2 jours&quot;</span>
+<span class="tok-i">Date</span>::<span class="tok-f">relative</span>(<span class="tok-s">&#039;2026-12-24&#039;</span>, <span class="tok-s">&#039;2026-12-25&#039;</span>, <span class="tok-s">&#039;fr&#039;</span>);  <span class="tok-c">// &quot;hier&quot;</span></code></pre>
+<p>An unparseable date is returned unchanged. Relative phrases need a reference date: the clock is the caller&apos;s business.</p>
+<h2 id="numbers-and-strings">Numbers and strings <a class="anchor" href="#numbers-and-strings" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Format\Number</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Format\Str</span>;
+
+<span class="tok-i">Number</span>::<span class="tok-f">plural</span>(<span class="tok-n">0</span>, <span class="tok-s">&#039;cadeau&#039;</span>, <span class="tok-s">&#039;cadeaux&#039;</span>, <span class="tok-s">&#039;fr&#039;</span>);   <span class="tok-c">// &quot;0 cadeau&quot;</span>
+<span class="tok-i">Number</span>::<span class="tok-f">plural</span>(<span class="tok-n">2</span>, <span class="tok-s">&#039;gift&#039;</span>, <span class="tok-s">&#039;gifts&#039;</span>, <span class="tok-s">&#039;en&#039;</span>);        <span class="tok-c">// &quot;2 gifts&quot;</span>
+<span class="tok-i">Number</span>::<span class="tok-f">percent</span>(<span class="tok-n">0.42</span>, <span class="tok-n">0</span>, <span class="tok-s">&#039;fr&#039;</span>);                  <span class="tok-c">// &quot;42 %&quot;</span>
+<span class="tok-i">Str</span>::<span class="tok-f">slug</span>(<span class="tok-s">&#039;Noël à Paris&#039;</span>);                      <span class="tok-c">// &quot;noel-a-paris&quot;</span>
+<span class="tok-i">Str</span>::<span class="tok-f">truncate</span>(<span class="tok-s">&#039;Une phrase un peu trop longue&#039;</span>, <span class="tok-n">18</span>);</code></pre>
+<p>French keeps the singular below two; English pluralises zero. <code>Locale::resolve()</code> falls back to English for an unknown locale, and <code>Locale::hasIntl()</code> reports whether the <code>intl</code> extension is available — detection, never requirement.</p>
+<h2 id="tests">Tests <a class="anchor" href="#tests" aria-label="Link to this section">#</a></h2>
+<p><code>packages/format/tests/format.php</code> covers currency parsing/formatting, dates and relative phrases, plurals, percentages, slugs and truncation.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

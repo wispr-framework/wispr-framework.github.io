@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Palette - Wispr</title>
+<meta name="description" content="Colour maths, an accessible day/night palette from one seed, and a colour field with no dependency.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/admin.html">Admin</a><a href="/reference/affiliate.html">Affiliate</a><a href="/reference/authentication.html">Authentication</a><a href="/reference/calendar.html">Calendar</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/countersign.html">Countersign</a><a href="/reference/database.html">Database</a><a href="/reference/env.html">Configuration</a><a href="/reference/format.html">Format</a><a href="/reference/i18n.html">I18n</a><a href="/reference/images.html">Images</a><a href="/reference/inflector.html">Inflector</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/oauth.html">OAuth</a><a href="/reference/palette.html">Palette</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/pledges.html">Pledges</a><a href="/reference/qr.html">QR</a><a href="/reference/quarry.html">Quarry</a><a href="/reference/queue.html">Queue</a><a href="/reference/scheduler.html">Scheduler</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1 id="palette">Palette <a class="anchor" href="#palette" aria-label="Link to this section">#</a></h1>
+<p><code>wispr/palette</code> has two jobs: derive a coherent day + night palette from one seed colour with measured WCAG contrast, and render a colour field that works without JavaScript and without breaking a strict CSP.</p>
+<pre><code class="language-bash">composer require wispr/palette</code></pre>
+<h2 id="colour-maths">Colour maths <a class="anchor" href="#colour-maths" aria-label="Link to this section">#</a></h2>
+<p><code>Wispr\Palette\Color</code> is a small immutable colour value:</p>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Palette\Color</span>;
+
+<span class="tok-v">$green</span> = <span class="tok-i">Color</span>::<span class="tok-f">requireHex</span>(<span class="tok-s">&#039;#1f5c48&#039;</span>);
+<span class="tok-v">$green</span>-&gt;<span class="tok-f">luminance</span>();
+<span class="tok-v">$green</span>-&gt;<span class="tok-f">contrast</span>(<span class="tok-s">&#039;#ffffff&#039;</span>);       <span class="tok-c">// WCAG ratio, e.g. 7.83</span>
+<span class="tok-v">$green</span>-&gt;<span class="tok-f">mix</span>(<span class="tok-s">&#039;#ffffff&#039;</span>, <span class="tok-n">0.2</span>);       <span class="tok-c">// 20 % white</span>
+<span class="tok-v">$ok</span> = <span class="tok-v">$green</span>-&gt;<span class="tok-f">toOklch</span>();           <span class="tok-c">// [&#039;l&#039; =&gt; …, &#039;c&#039; =&gt; …, &#039;h&#039; =&gt; …]</span>
+<span class="tok-i">Color</span>::<span class="tok-f">fromOklch</span>(<span class="tok-n">0.55</span>, <span class="tok-n">0.8</span>, <span class="tok-n">145</span>);  <span class="tok-c">// back to sRGB</span></code></pre>
+<p><code>fromHex()</code> returns <code>null</code> on an invalid value; <code>requireHex()</code> throws an <code>InvalidArgumentException</code>. <code>fromRgb()</code> clamps channels to <code>0..255</code>.</p>
+<h2 id="a-palette-from-one-seed">A palette from one seed <a class="anchor" href="#a-palette-from-one-seed" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Palette\Palette</span>;
+
+<span class="tok-v">$palette</span> = <span class="tok-i">Palette</span>::<span class="tok-f">fromSeed</span>(<span class="tok-s">&#039;#1f5c48&#039;</span>);
+<span class="tok-v">$palette</span>-&gt;<span class="tok-f">tokens</span>();
+<span class="tok-c">// accent_day, accent_night, soft_day, soft_night, hero_a, hero_b</span>
+<span class="tok-v">$palette</span>-&gt;<span class="tok-f">report</span>();
+<span class="tok-c">// each token with [&#039;ratio&#039; =&gt; …, &#039;aa&#039; =&gt; bool, &#039;large&#039; =&gt; bool]</span></code></pre>
+<p>The hue is preserved and only OKLCH lightness and chroma move. The guarantees are:</p>
+<ul>
+<li><code>accent_day</code> ≥ 4.5:1 on white;</li>
+<li><code>accent_night</code> ≥ 4.5:1 on the night ink <code>#08170f</code>;</li>
+<li><code>accent_day</code> on <code>soft_day</code> and <code>accent_night</code> on <code>soft_night</code> ≥ 4.5:1;</li>
+<li><code>hero_a</code> ≥ 6:1 on white and <code>hero_b</code> ≥ 4.5:1 on white.</li>
+</ul>
+<p>The solver adds a small margin before searching, because 8-bit hex rounding can shave a hundredth off a ratio. Same seed, same tokens — deterministic.</p>
+<p><code>Palette::accessibleOn($foreground, $background, 4.5)</code> leaves a colour untouched when it already passes, and otherwise moves its OKLCH lightness just enough to pass. Theme sheets use it for <code>--accent-on-soft</code>, so a saved theme never paints unreadable text on its own tint.</p>
+<h2 id="the-colour-field">The colour field <a class="anchor" href="#the-colour-field" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Palette\Field</span>;
+
+<span class="tok-k">echo</span> <span class="tok-i">Field</span>::<span class="tok-f">html</span>(<span class="tok-s">&#039;accent&#039;</span>, <span class="tok-s">&#039;#1f5c48&#039;</span>, <span class="tok-s">&#039;#ffffff&#039;</span>);</code></pre>
+<p><code>Field::html($name, $value, $against = &apos;#ffffff&apos;)</code> renders a native <code>&lt;input type=&quot;color&quot;&gt;</code> paired with a hex text input that carries <code>name</code> (the value the form posts, and the one that still works without JavaScript), plus a WCAG contrast badge when <code>$against</code> is not empty. There is no inline <code>style=</code>.</p>
+<p>A page holding a field serves the package assets:</p>
+<pre><code class="language-php"><span class="tok-i">Field</span>::<span class="tok-i">STYLESHEET</span>; <span class="tok-c">// /assets/palette.css</span>
+<span class="tok-i">Field</span>::<span class="tok-i">SCRIPT</span>;     <span class="tok-c">// /assets/palette.js</span></code></pre>
+<p>An application publishes them with its own assets command, copying the files <code>palette.css</code> and <code>palette.js</code> from the package&apos;s <code>public/</code> directory. The script keeps the picker and hex input in step and updates the badge; without it the text input and the server-side validation remain complete.</p>
+<h2 id="tests">Tests <a class="anchor" href="#tests" aria-label="Link to this section">#</a></h2>
+<p><code>packages/palette/tests/palette.php</code> holds 31 checks: parsing, contrast, OKLCH, deterministic tokens, the guarded pairs and <code>accessibleOn</code>.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>

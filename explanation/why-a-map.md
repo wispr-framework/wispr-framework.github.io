@@ -62,6 +62,35 @@ regenerate the map.
 The framework is deliberately absent from `scan`. Editing the kernel therefore
 does not change the application's fingerprint, so its map stays valid.
 
+**Package prefixes are read, never copied.** A package that contributes routes is
+named in `scan`, and its PSR-4 prefix comes from that package's own
+`composer.json`:
+
+```php
+'scan' => [
+    'App\\' => __DIR__ . '/app/',
+    ...\Wispr\Packages::scan($vendor, 'admin', 'countersign', 'oauth'),
+],
+```
+
+A hand-copied prefix is the one mistake this file cannot report on its own: after a
+package renames its namespace, Composer keeps autoloading it — it reads the same
+`composer.json` — the classes resolve, and the map simply stops seeing the
+controllers. The routes disappear, and the page answers 404 with nothing in the log.
+`boot.php` is the file that defines the autoload map, so it loads `Packages.php`
+itself, by path: one class, no dependency.
+
+`wispr map` says so out loud when a declared prefix resolves nothing:
+
+```
+warning: scan prefix Wispr\Ghost\ maps no class under /app/
+warning: scan prefix Wispr\Nowhere\ points at /nowhere/, which does not exist
+map written: 33 routes, 7 commands
+```
+
+Warnings do not fail the command — a map is still written — but they are the only
+signal that a prefix has stopped matching anything.
+
 ## What it costs
 
 - The map is a generated file in your repository, and generated files deserve

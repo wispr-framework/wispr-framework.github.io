@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>QR - Wispr</title>
+<meta name="description" content="A pure-PHP QR Code encoder and a modern SVG renderer with rounded modules and a centre logo.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+<a class="brand" href="/">Wispr</a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" autocomplete="off" aria-label="Search the docs"><ul id="results"></ul></div>
+<nav><div class="group"><span>Index</span><a href="/">Wispr</a></div><div class="group"><span>Tutorials</span><a href="/tutorials/first-route.html">First route</a><a href="/tutorials/install.html">Install</a></div><div class="group"><span>Guides</span><a href="/guides/app-structure.html">App structure</a><a href="/guides/archetypes.html">Archetypes</a><a href="/guides/deploying.html">Guides/deploying</a><a href="/guides/views.html">Views</a></div><div class="group"><span>Explanation</span><a href="/explanation/why-a-map.html">Why a compiled map</a></div><div class="group"><span>Reference</span><a href="/reference/admin.html">Admin</a><a href="/reference/affiliate.html">Affiliate</a><a href="/reference/authentication.html">Authentication</a><a href="/reference/calendar.html">Calendar</a><a href="/reference/console.html">Console</a><a href="/reference/container.html">Container</a><a href="/reference/countersign.html">Countersign</a><a href="/reference/database.html">Database</a><a href="/reference/env.html">Configuration</a><a href="/reference/format.html">Format</a><a href="/reference/i18n.html">I18n</a><a href="/reference/images.html">Images</a><a href="/reference/inflector.html">Inflector</a><a href="/reference/mail.html">Mail</a><a href="/reference/mcp.html">MCP</a><a href="/reference/oauth.html">OAuth</a><a href="/reference/palette.html">Palette</a><a href="/reference/php-86.html">PHP 8.6</a><a href="/reference/pledges.html">Pledges</a><a href="/reference/qr.html">QR</a><a href="/reference/quarry.html">Quarry</a><a href="/reference/queue.html">Queue</a><a href="/reference/scheduler.html">Scheduler</a><a href="/reference/session-and-csrf.html">Session and CSRF</a><a href="/reference/testing.html">Testing</a><a href="/reference/validation.html">Validation</a><a href="/reference/errors.html">Error codes</a></div></nav>
+</header>
+<main>
+<h1 id="qr">QR <a class="anchor" href="#qr" aria-label="Link to this section">#</a></h1>
+<p><code>wispr/qr</code> turns a string into a QR Code without GD, Imagick, a CDN or a network call. The renderer draws an SVG: rounded modules, rounded finder patterns, a light quiet zone, and an optional logo in a centred badge. The encoder is pure PHP.</p>
+<pre><code class="language-bash">composer require wispr/qr</code></pre>
+<h2 id="at-a-glance">At a glance <a class="anchor" href="#at-a-glance" aria-label="Link to this section">#</a></h2>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Qr\Qr</span>;
+
+<span class="tok-v">$svg</span> = <span class="tok-i">Qr</span>::<span class="tok-f">svg</span>(<span class="tok-s">&#039;otpauth://totp/Shop:ada@example.com?secret=…&#039;</span>, [
+    <span class="tok-s">&#039;label&#039;</span> =&gt; <span class="tok-s">&#039;QR code for two-factor authentication&#039;</span>,
+]);
+
+<span class="tok-k">echo</span> <span class="tok-v">$svg</span>; <span class="tok-c">// inline &lt;svg&gt;, no external request</span></code></pre>
+<p>The SVG carries <code>role=&quot;img&quot;</code> and an <code>aria-label</code> (from <code>label</code>), so it is readable to assistive technology and to a text-only reader.</p>
+<h2 id="options">Options <a class="anchor" href="#options" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table><thead><tr><th>Key</th><th>Default</th><th>Effect</th></tr></thead><tbody><tr><td><code>dark</code></td><td><code>#1f5c48</code></td><td>Foreground colour, <code>#rrggbb</code> only; an invalid value falls back</td></tr><tr><td><code>light</code></td><td><code>#ffffff</code></td><td>Background and badge colour</td></tr><tr><td><code>quiet</code></td><td><code>4</code></td><td>Quiet zone in modules (<code>0</code>–<code>12</code>)</td></tr><tr><td><code>size</code></td><td><code>220</code></td><td>Pixel size of the SVG (<code>64</code>–<code>1024</code>)</td></tr><tr><td><code>label</code></td><td><code>QR code</code></td><td>Accessible label and SVG title</td></tr><tr><td><code>ecc</code></td><td><code>high</code></td><td>Error correction: <code>low</code>, <code>medium</code>, <code>quartile</code>, <code>high</code></td></tr><tr><td><code>logo</code></td><td>empty</td><td>Trusted SVG fragment drawn in a centred light badge</td></tr></tbody></table></div>
+<h2 id="a-mark-in-the-centre">A mark in the centre <a class="anchor" href="#a-mark-in-the-centre" aria-label="Link to this section">#</a></h2>
+<p><code>logo</code> is the <strong>inside</strong> of a 24×24 SVG — paths, circles — supplied by the application. It is trusted markup, never user input. The renderer wraps it in a nested SVG and draws it in the foreground colour, on a light rounded badge.</p>
+<pre><code class="language-php"><span class="tok-v">$svg</span> = <span class="tok-i">Qr</span>::<span class="tok-f">svg</span>(<span class="tok-v">$uri</span>, [
+    <span class="tok-s">&#039;logo&#039;</span> =&gt; <span class="tok-s">&#039;&lt;path d=&quot;M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z&quot;/&gt;&#039;</span>,
+    <span class="tok-s">&#039;dark&#039;</span> =&gt; <span class="tok-s">&#039;#1f5c48&#039;</span>,
+    <span class="tok-s">&#039;size&#039;</span> =&gt; <span class="tok-n">232</span>,
+]);</code></pre>
+<p>At <code>ecc: high</code> the symbol recovers about 30 % of its codewords; the badge hides less than 2 % of the modules and an odd number of modules wide, so the mark sits on the grid. Keep the SVG on a light background in both day and night themes: a QR Code reversed to light-on-dark is not reliably scannable.</p>
+<h2 id="matrix">Matrix <a class="anchor" href="#matrix" aria-label="Link to this section">#</a></h2>
+<p><code>Qr::matrix($text, $ecc = &apos;high&apos;)</code> returns the raw modules as a list of rows of booleans (<code>true</code> is dark). It is what a custom renderer or a test should use when it does not want the styled SVG.</p>
+<h2 id="what-it-refuses">What it refuses <a class="anchor" href="#what-it-refuses" aria-label="Link to this section">#</a></h2>
+<p>The code does as the options ask; invalid colours fall back to the defaults rather than reaching the SVG. Text too long for a QR Code throws the encoder&apos;s exception: there is no silent truncation. No script, image or external URL is emitted.</p>
+<h2 id="tests">Tests <a class="anchor" href="#tests" aria-label="Link to this section">#</a></h2>
+<p><code>packages/qr/tests/qr.php</code> covers the matrix (finder patterns, separators, timing), a TOTP-sized URI, the styled SVG, the centre badge, escaping and the no-external rule. The SVG produced with a real logo is decoded back to the original URI in the application that uses it.</p>
+<p class="agent">Agent-readable: append <code>.md</code> to any page, or start from <a href="/llms.txt">llms.txt</a>.</p>
+</main>
+<footer>Wispr - PHP 8.6 only. <a href="/llms.txt">llms.txt</a></footer>
+<script src="/search.js" defer></script>
+</body>
+</html>
