@@ -93,6 +93,76 @@ default state), never form inputs.
 - `default` is an explicit value for an empty optional field (an empty text field
   otherwise stays `''` and a nullable column needs `NULL`).
 
+## File uploads
+
+`file` fields are multipart, never text columns, and have a real
+`<input type="file">` that works without JavaScript. A drag-and-drop skin is a
+progressive enhancement: the package ships `public/admin-uploads.js` and
+`public/admin-uploads.css`, copied by the application's asset command into
+`/assets/admin-uploads.js` and `/assets/admin-uploads.css`; `Views::form()` emits
+those two tags once when a form holds a file field. Without the script the input
+stays visible and usable.
+
+```php
+use Wispr\Admin\Field;
+use Wispr\Admin\Upload;
+
+new Field(
+    'photos',
+    'Photos',
+    'file',
+    [],
+    profile: Upload::IMAGE,
+    multiple: true,
+    maxFiles: 4,
+    maxBytes: 5_242_880,
+    store: static function (int $id, array $file, ?array $row): string {
+        // validate/encode/store one file, then return '' or a sentence
+    },
+);
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `accept` | profile hint | Browser picker hint only, never a validation rule |
+| `multiple` | `false` | Render `multiple` and post `name="photos[]"` |
+| `maxFiles` | `1` | Refuse a request carrying more entries before `store` |
+| `maxBytes` | `0` (profile default) | Refuse a file above this many bytes |
+| `profile` | `''` | Server-side byte check: `Upload::IMAGE`, `Upload::PDF`, `Upload::TEXT` |
+
+Profiles check the bytes in `tmp_name` — not the browser's MIME type, not the
+file extension:
+
+- **`Upload::IMAGE`** — JPEG, PNG, WebP, GIF or AVIF (when the PHP build knows
+  AVIF), at most 10,000 px per side and 50 megapixels; default bound 5 MB. It
+  does **not** re-encode: the application's `store()` must run the WebP/EXIF/GPS
+  pass (as GiftKeepr's `GiftImages` does).
+- **`Upload::PDF`** — the file must start with `%PDF-`; default bound 10 MB. Store
+  it outside `public/` and serve it as an attachment (`Content-Disposition` +
+  `X-Content-Type-Options: nosniff`); no inline PDF preview is rendered.
+- **`Upload::TEXT`** — valid UTF-8 without a NUL byte; default bound 1 MB. Serve
+  it as a download; never inline HTML/SVG/JS.
+- **`''` (no profile)** — no byte-type check; an explicit `maxBytes` still
+  applies. The `store()` callback owns all validation.
+
+An empty `profile` keeps the historical hook: `store()` is called with each
+uploaded file exactly as before. With a profile, `Panel` checks every file first
+and calls `store()` once per accepted file; a `multiple` field arrives as PHP's
+nested `$_FILES` shape and is normalized before the count check. `store()` is
+where the application writes the file and its row/child-table reference; a
+refused create deletes the just-inserted row, while files already written by a
+partially completed `store()` chain remain the application's cleanup. Client-side
+size/type checks in `admin-uploads.js` are only feedback — the server check is
+the gate.
+
+CSP notes: `admin-uploads.js` and `.css` are external (no inline script/style);
+an image thumbnail uses `FileReader`'s `data:` URL, so it appears only when the
+page's `img-src` allows `data:` — otherwise the file name and size still show.
+No `blob:` URL and no PDF `<embed>`/iframe is used, so `object-src 'none'` and a
+`script-src 'self'` policy need no relaxation. Every upload copy string is under
+the `upload.*` translation keys (`Views::translate()` exposes the same strings
+to `Panel`).
+
 ## Sorting, search and columns
 
 `Resource::$orderBy` sets the sort column; **`orderByNullsLast: true`** puts empty

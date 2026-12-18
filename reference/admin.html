@@ -58,6 +58,34 @@
 <li><strong><code>store: callable(int $id, array $file, ?array $row): string</code></strong> runs for <code>file</code> fields. Files are stored <strong>after</strong> text values are written, so a store callback may clear another column (an uploaded photo clears the old URL and wins); a refused upload on create deletes the just-inserted row. <code>Panel::create/update</code> and <code>PanelController</code> pass <code>$request-&gt;files</code>.</li>
 <li><code>default</code> is an explicit value for an empty optional field (an empty text field otherwise stays <code>&apos;&apos;</code> and a nullable column needs <code>NULL</code>).</li>
 </ul>
+<h2 id="file-uploads">File uploads <a class="anchor" href="#file-uploads" aria-label="Link to this section">#</a></h2>
+<p><code>file</code> fields are multipart, never text columns, and have a real <code>&lt;input type=&quot;file&quot;&gt;</code> that works without JavaScript. A drag-and-drop skin is a progressive enhancement: the package ships <code>public/admin-uploads.js</code> and <code>public/admin-uploads.css</code>, copied by the application&apos;s asset command into <code>/assets/admin-uploads.js</code> and <code>/assets/admin-uploads.css</code>; <code>Views::form()</code> emits those two tags once when a form holds a file field. Without the script the input stays visible and usable.</p>
+<pre><code class="language-php"><span class="tok-k">use</span> <span class="tok-i">Wispr\Admin\Field</span>;
+<span class="tok-k">use</span> <span class="tok-i">Wispr\Admin\Upload</span>;
+
+<span class="tok-k">new</span> <span class="tok-f">Field</span>(
+    <span class="tok-s">&#039;photos&#039;</span>,
+    <span class="tok-s">&#039;Photos&#039;</span>,
+    <span class="tok-s">&#039;file&#039;</span>,
+    [],
+    <span class="tok-i">profile</span>: <span class="tok-i">Upload</span>::<span class="tok-i">IMAGE</span>,
+    <span class="tok-i">multiple</span>: <span class="tok-i">true</span>,
+    <span class="tok-i">maxFiles</span>: <span class="tok-n">4</span>,
+    <span class="tok-i">maxBytes</span>: <span class="tok-n">5_242_880</span>,
+    <span class="tok-i">store</span>: <span class="tok-k">static</span> <span class="tok-k">function</span> (<span class="tok-i">int</span> <span class="tok-v">$id</span>, <span class="tok-k">array</span> <span class="tok-v">$file</span>, ?<span class="tok-k">array</span> <span class="tok-v">$row</span>): <span class="tok-i">string</span> {
+        <span class="tok-c">// validate/encode/store one file, then return &#039;&#039; or a sentence</span>
+    },
+);</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead><tbody><tr><td><code>accept</code></td><td>profile hint</td><td>Browser picker hint only, never a validation rule</td></tr><tr><td><code>multiple</code></td><td><code>false</code></td><td>Render <code>multiple</code> and post <code>name=&quot;photos[]&quot;</code></td></tr><tr><td><code>maxFiles</code></td><td><code>1</code></td><td>Refuse a request carrying more entries before <code>store</code></td></tr><tr><td><code>maxBytes</code></td><td><code>0</code> (profile default)</td><td>Refuse a file above this many bytes</td></tr><tr><td><code>profile</code></td><td><code>&apos;&apos;</code></td><td>Server-side byte check: <code>Upload::IMAGE</code>, <code>Upload::PDF</code>, <code>Upload::TEXT</code></td></tr></tbody></table></div>
+<p>Profiles check the bytes in <code>tmp_name</code> — not the browser&apos;s MIME type, not the file extension:</p>
+<ul>
+<li><strong><code>Upload::IMAGE</code></strong> — JPEG, PNG, WebP, GIF or AVIF (when the PHP build knows AVIF), at most 10,000 px per side and 50 megapixels; default bound 5 MB. It does <strong>not</strong> re-encode: the application&apos;s <code>store()</code> must run the WebP/EXIF/GPS pass (as GiftKeepr&apos;s <code>GiftImages</code> does).</li>
+<li><strong><code>Upload::PDF</code></strong> — the file must start with <code>%PDF-</code>; default bound 10 MB. Store it outside <code>public/</code> and serve it as an attachment (<code>Content-Disposition</code> + <code>X-Content-Type-Options: nosniff</code>); no inline PDF preview is rendered.</li>
+<li><strong><code>Upload::TEXT</code></strong> — valid UTF-8 without a NUL byte; default bound 1 MB. Serve it as a download; never inline HTML/SVG/JS.</li>
+<li><strong><code>&apos;&apos;</code> (no profile)</strong> — no byte-type check; an explicit <code>maxBytes</code> still applies. The <code>store()</code> callback owns all validation.</li>
+</ul>
+<p>An empty <code>profile</code> keeps the historical hook: <code>store()</code> is called with each uploaded file exactly as before. With a profile, <code>Panel</code> checks every file first and calls <code>store()</code> once per accepted file; a <code>multiple</code> field arrives as PHP&apos;s nested <code>$_FILES</code> shape and is normalized before the count check. <code>store()</code> is where the application writes the file and its row/child-table reference; a refused create deletes the just-inserted row, while files already written by a partially completed <code>store()</code> chain remain the application&apos;s cleanup. Client-side size/type checks in <code>admin-uploads.js</code> are only feedback — the server check is the gate.</p>
+<p>CSP notes: <code>admin-uploads.js</code> and <code>.css</code> are external (no inline script/style); an image thumbnail uses <code>FileReader</code>&apos;s <code>data:</code> URL, so it appears only when the page&apos;s <code>img-src</code> allows <code>data:</code> — otherwise the file name and size still show. No <code>blob:</code> URL and no PDF <code>&lt;embed&gt;</code>/iframe is used, so <code>object-src &apos;none&apos;</code> and a <code>script-src &apos;self&apos;</code> policy need no relaxation. Every upload copy string is under the <code>upload.*</code> translation keys (<code>Views::translate()</code> exposes the same strings to <code>Panel</code>).</p>
 <h2 id="sorting-search-and-columns">Sorting, search and columns <a class="anchor" href="#sorting-search-and-columns" aria-label="Link to this section">#</a></h2>
 <p><code>Resource::$orderBy</code> sets the sort column; <strong><code>orderByNullsLast: true</code></strong> puts empty values last with <code>CASE WHEN column IS NULL THEN 1 ELSE 0 END</code> — SQLite otherwise orders NULL first, which put undated events above dated ones.</p>
 <p>If <code>searchable</code> names a column (or default is chosen by the resource), the list carries <code>?q=</code> and the query uses a bound <code>LIKE</code>. <code>cols[]=</code> chooses the visible columns; <code>mandatoryColumns</code> are put back even when a request omits them, so a list can never hide the row’s own name. The list’s own form is not a form: it keeps its table layout, and on portrait phones the table scrolls inside <code>.table-scroll</code> rather than widening the page.</p>

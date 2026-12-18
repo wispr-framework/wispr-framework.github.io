@@ -128,7 +128,9 @@ from the profile field a user can type.
 
 A sign-in link may carry a local `next` destination, for example the page a
 bookmarklet opened. The path is accepted only when it is local (`/…`, not `//`, no
-backslash, no line break) and is carried through every step:
+backslash, no line break) and at most 4096 bytes — enough for a bookmarklet's
+prefilled query (`url`, `name`, `price`, `image`, `description`) — and is carried
+through every step:
 
 - the login form keeps `next` in a hidden field;
 - the destination is also stored in the session (`_auth_next`) when the form is
